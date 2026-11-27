@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ITO — Competitivo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="frontend/css/styles.css">
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<!-- ══ HOME ══ -->
+<div class="scorebar" id="scorebar"></div>
+
+<div id="screen-home" class="screen active">
+  <div class="logo">ito</div>
+  <div class="logo-sub">Modo Competitivo</div>
+  <div class="form-card">
+    <div class="home-btns">
+      <button class="btn btn-primary" onclick="showScreen('screen-create')">✦ Criar Sala</button>
+      <button class="btn btn-join" onclick="showScreen('screen-join')">→ Entrar em uma Sala</button>
+    </div>
+    <button class="btn btn-secondary" onclick="document.getElementById('modal-how').classList.add('open')" style="margin-top:.5rem">📖 Como jogar</button>
+  </div>
+</div>
+
+<!-- ══ CRIAR SALA ══ -->
+<div id="screen-create" class="screen">
+  <div class="logo" style="font-size:3rem;margin-bottom:.25rem">ito</div>
+  <div class="logo-sub" style="margin-bottom:1.5rem">Criar Sala</div>
+  <div class="form-card">
+    <div class="field">
+      <label>Seu Nome</label>
+      <input type="text" id="create-nickname" placeholder="Como quer ser chamado" maxlength="20">
+    </div>
+    <button class="btn btn-primary" onclick="createRoom()">Criar Sala →</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-home')">← Voltar</button>
+    <div class="seed-note" style="margin-top:1rem">
+      👥 Os jogadores entram pelo código.<br>
+      Você inicia a partida quando todos estiverem prontos!
+    </div>
+  </div>
+</div>
+
+<!-- ══ ENTRAR NA SALA ══ -->
+<div id="screen-join" class="screen">
+  <div class="logo" style="font-size:3rem;margin-bottom:.25rem">ito</div>
+  <div class="logo-sub" style="margin-bottom:1.5rem">Entrar na Sala</div>
+  <div class="form-card">
+    <div class="field">
+      <label>Seu Nome</label>
+      <input type="text" id="join-nickname" placeholder="Como quer ser chamado" maxlength="20">
+    </div>
+    <div class="field">
+      <label>Código da Sala</label>
+      <input type="text" id="join-code" placeholder="Ex: FESTA24" maxlength="12" oninput="this.value=this.value.toUpperCase()">
+    </div>
+    <button class="btn btn-primary" onclick="joinRoom()">Entrar na Sala →</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-home')">← Voltar</button>
+  </div>
+</div>
+
+<!-- ══ LOBBY ══ -->
+<div id="screen-lobby" class="screen">
+  <div class="lobby-wrap">
+    <div class="lobby-header">
+      <div class="lobby-title">Sala de Espera</div>
+      <div class="lobby-subtitle" id="lobby-subtitle">Aguardando jogadores...</div>
+    </div>
+    <div class="lobby-code-box" onclick="copyCode()">
+      <div class="lobby-code-lbl">Código da sala — toque para copiar</div>
+      <div class="lobby-code-val" id="lobby-code-val">——</div>
+      <div class="lobby-code-hint">Compartilhe com os outros jogadores</div>
+    </div>
+    <div class="lobby-players-grid" id="lobby-players-grid"></div>
+    <div class="lobby-status-bar">
+      <div class="pulse-dot" id="lobby-pulse"></div>
+      <span id="lobby-status-msg">Conectando...</span>
+    </div>
+    <div id="host-controls" style="display:none">
+      <button class="btn btn-primary" id="start-btn" onclick="hostStartGame()" disabled>Aguardando jogadores...</button>
+    </div>
+    <div id="guest-controls" style="display:none">
+      <div class="waiting-msg"><div class="pulse-dot"></div> Aguardando Jogador 1 iniciar a partida...</div>
+    </div>
+    <button class="btn btn-danger" onclick="leaveRoom()">← Sair da sala</button>
+  </div>
+</div>
+
+<!-- ══ THEME PICKER ══ -->
+<div id="screen-theme-pick" class="screen">
+  <div class="theme-picker-wrap">
+    <div class="tp-header">
+      <div class="round-pill" data-round-pill>Rodada 1/10</div>
+      <div class="tp-title">Escolha o Tema</div>
+      <div class="tp-sub" id="tp-sub">Decidam juntos qual tema usar</div>
+    </div>
+
+    <!-- ROLETA — só visível para o host -->
+    <div id="tp-roulette-area" style="display:none">
+      <div class="roulette-wrap">
+        <div class="roulette-drum-outer">
+          <div class="roulette-window"></div>
+          <div class="roulette-drum" id="roulette-drum"></div>
+        </div>
+        <div class="roulette-result" id="roulette-result">Gire para sortear um grupo!</div>
+        <div class="roulette-btn-row">
+          <button class="btn-spin" id="btn-spin" onclick="spinRoulette()">🎰 Girar Roleta</button>
+          <button class="btn-spin-manual" onclick="toggleManualSelect()">Manual</button>
+        </div>
+      </div>
+
+      <!-- Seletor manual (oculto por padrão) -->
+      <div id="tp-group-selector" style="display:none;margin-bottom:.75rem">
+        <select id="tp-group-select" onchange="onGroupChange(this.value)"
+          style="background:var(--surface2);border:1.5px solid rgba(212,160,23,.35);border-radius:11px;color:var(--text);font-family:inherit;font-size:.88rem;padding:.7rem 1rem;width:100%;outline:none;"></select>
+      </div>
+    </div>
+
+    <!-- Badge visível para guests -->
+    <div id="tp-group-badge-wrap" style="display:flex;justify-content:center;margin-bottom:1rem">
+      <div class="tp-group-badge"><div class="dot"></div><span id="tp-group-label">Grupo —</span></div>
+    </div>
+
+    <div class="tp-grid" id="tp-grid"></div>
+    <div class="tp-footer">
+      <div id="tp-host-area" style="display:none">
+        <div class="tp-hint">Selecione um tema e confirme para todos.</div>
+        <button class="btn btn-primary" id="tp-confirm-btn" onclick="confirmTheme()" disabled>Confirmar Tema →</button>
+      </div>
+      <div id="tp-guest-area" style="display:none">
+        <div class="waiting-msg"><div class="pulse-dot"></div> Aguardando Jogador 1 confirmar o tema...</div>
+      </div>
+      <button class="btn btn-danger" onclick="leaveRoom()" style="margin-top:.75rem">← Sair da sala</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CARD REVEAL ══ -->
+<div id="screen-card" class="screen">
+  <div class="screen-inner">
+    <div class="round-pill" data-round-pill>Rodada 1/10</div>
+    <div class="label-tag" id="card-flip-label">Toque na carta para revelar</div>
+    <div class="card-flip-wrap" id="card-flip-wrap" onclick="toggleCard(this)">
+      <div class="card-flip-inner">
+        <div class="card-face card-back">
+          <div class="card-back-pattern" id="card-back-pattern"></div>
+          <div class="card-back-logo">ito</div>
+          <div class="card-back-hint">toque para revelar</div>
+        </div>
+        <div class="card-face card-front">
+          <div class="card-corner tl" id="corner-tl">?</div>
+          <div class="card-suit tl2">♦</div>
+          <div class="card-number" id="my-number">?</div>
+          <div class="card-suit br2">♦</div>
+          <div class="card-corner br" id="corner-br">?</div>
+        </div>
+      </div>
+    </div>
+    <div class="label-tag" style="margin-top:.75rem">Tema da Rodada</div>
+    <div class="theme-panel">
+      <div class="theme-group-badge" id="theme-group-badge">Grupo —</div>
+      <div class="theme-name" id="theme-name">—</div>
+      <div class="scale-strip">
+        <div class="scale-min" id="scale-min">—</div>
+        <div class="scale-arrow"></div>
+        <div class="scale-max" id="scale-max">—</div>
+      </div>
+    </div>
+    <div class="timer-bar-wrap" id="timer-wrap">
+      <div class="timer-top">
+        <div class="timer-label">⏱ Tempo para dar a dica</div>
+        <div class="timer-count" id="timer-count">3:00</div>
+      </div>
+      <div class="timer-track">
+        <div class="timer-fill" id="timer-fill" style="width:100%"></div>
+      </div>
+      <div class="timer-expired" id="timer-expired" style="display:none">
+        ⏰ Tempo esgotado! Aguardando o Jogador 1 avançar.
+      </div>
+    </div>
+
+    <div class="hints-title">Sua dica para os outros</div>
+    <div class="hint-input-wrap">
+      <textarea id="my-hint-input" rows="2" maxlength="120"
+        placeholder="Ex: A baleia mais forte do grupo..."
+        oninput="onHintInput(this)"></textarea>
+      <div class="hint-input-footer">
+        <div class="hint-char"><span id="hint-char-count">0</span>/120</div>
+        <div id="hint-status" class="hint-status"></div>
+      </div>
+      <button class="btn-confirm-hint" id="confirm-hint-btn" onclick="confirmHint()" disabled>
+        Confirmar Dica ✓
+      </button>
+    </div>
+    <div class="hints-title">Quem já enviou · <span id="hints-sent-count">0/0</span></div>
+    <div class="hints-panel" id="card-hints-panel"></div>
+    <div class="full-w" style="margin-top:.75rem">
+      <div id="card-host-controls" style="display:none">
+        <button class="btn btn-primary" id="start-guess-btn" onclick="startGuessing()">Revelar dicas → Adivinhar</button>
+      </div>
+      <div id="card-guest-controls" style="display:none">
+        <div class="waiting-msg"><div class="pulse-dot"></div> Aguardando <strong style="margin-left:.2rem">Jogador 1</strong> avançar...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PALPITE 1/2 — QUEM ESCREVEU ══ -->
+<div id="screen-guess-authors" class="screen">
+  <div class="ordering-wrap">
+    <div class="ordering-head">
+      <div class="stepper"><span class="step on">1 · Autores</span><span class="step">2 · Números</span></div>
+      <div class="ordering-title">Quem escreveu?</div>
+      <div class="ordering-sub">Marque quem você acha que escreveu cada dica e vote na ⭐ melhor dica.</div>
+    </div>
+    <div class="ordering-theme-mini">
+      <div class="tn" data-theme-name>—</div>
+      <div class="scale-mini">
+        <div class="sm-min" data-theme-min>—</div>
+        <div class="sm-line"></div>
+        <div class="sm-max" data-theme-max>—</div>
+      </div>
+    </div>
+    <div class="cards-list" id="author-cards" style="margin-top:.75rem"></div>
+    <button class="btn btn-primary" onclick="goToOrderStep()" style="margin-top:1rem">Próximo: ordenar os números →</button>
+    <div class="progress-label" data-guess-label>Palpites enviados</div>
+    <div class="progress-chips" data-guess-chips></div>
+    <div data-host-only style="display:none">
+      <button class="btn btn-host" data-reveal-btn onclick="revealResults()">Revelar resultado →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PALPITE 2/2 — ORDEM DOS NÚMEROS ══ -->
+<div id="screen-ordering" class="screen">
+  <div class="ordering-wrap">
+    <div class="ordering-head">
+      <div class="stepper"><span class="step done">1 · Autores ✓</span><span class="step on">2 · Números</span></div>
+      <div class="ordering-title">Qual é a ordem?</div>
+      <div class="ordering-sub">Coloque as dicas do maior (topo) ao menor número.</div>
+    </div>
+    <div class="ordering-theme-mini">
+      <div class="tn" id="ord-theme-name" data-theme-name>—</div>
+      <div class="scale-mini">
+        <div class="sm-min" id="ord-scale-min" data-theme-min>—</div>
+        <div class="sm-line"></div>
+        <div class="sm-max" id="ord-scale-max" data-theme-max>—</div>
+      </div>
+    </div>
+    <div class="scale-bar" style="margin-top:.75rem">
+      <div class="scale-bar-max">⬆ maior</div>
+      <div class="scale-bar-line"></div>
+      <div class="scale-bar-min">menor ⬇</div>
+    </div>
+    <div class="cards-list" id="cards-list"></div>
+    <div class="scale-bar" style="margin-top:.3rem">
+      <div class="scale-bar-max">⬆ maior</div>
+      <div class="scale-bar-line"></div>
+      <div class="scale-bar-min">menor ⬇</div>
+    </div>
+    <button class="btn btn-primary" id="submit-guess-btn" onclick="submitGuess()" style="margin-top:1rem">Enviar palpite ✓</button>
+    <button class="btn btn-secondary" onclick="backToAuthors()">← Voltar aos autores</button>
+    <div class="progress-label" data-guess-label>Palpites enviados</div>
+    <div class="progress-chips" data-guess-chips></div>
+    <div data-host-only style="display:none">
+      <button class="btn btn-host" data-reveal-btn onclick="revealResults()">Revelar resultado →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REVELAÇÃO (3 etapas) ══ -->
+<div id="screen-results" class="screen">
+  <div class="results-wrap">
+    <div class="stepper" id="reveal-stepper"></div>
+    <div class="results-title" id="results-title">Quem escreveu?</div>
+    <div class="result-theme-box" style="margin-top:.75rem">
+      <div class="result-theme-lbl">Tema da rodada</div>
+      <div class="result-theme-name" id="result-theme-name">—</div>
+    </div>
+    <div id="reveal-stage-1"><div id="reveal-best"></div></div>
+    <div id="reveal-stage-2" style="display:none"><div id="reveal-authors"></div></div>
+    <div id="reveal-stage-3" style="display:none">
+      <div class="section-tag">Ordem correta (maior → menor)</div>
+      <div id="correct-order-list"></div>
+    </div>
+    <div id="reveal-stage-4" style="display:none">
+      <div class="section-tag">Onde cada jogador pontuou</div>
+      <div id="round-breakdown"></div>
+      <div class="section-tag" id="scoreboard-title">Placar</div>
+      <div id="scoreboard"></div>
+    </div>
+    <div id="reveal-host-controls" style="display:none;margin-top:1rem">
+      <button class="btn btn-primary" id="reveal-next-btn" onclick="advanceReveal()">Revelar números →</button>
+    </div>
+    <div id="reveal-guest-controls" style="display:none;margin-top:1rem">
+      <div class="waiting-msg"><div class="pulse-dot"></div><span id="reveal-wait-msg">Aguardando o host...</span></div>
+    </div>
+    <button class="btn btn-danger" onclick="leaveRoom()">Sair da sala</button>
+  </div>
+</div>
+
+<!-- ══ FIM DE JOGO ══ -->
+<div id="screen-final" class="screen">
+  <div class="results-wrap">
+    <div class="final-trophy">🏆</div>
+    <div class="results-title" id="final-title">Fim de jogo!</div>
+    <div class="final-sub" id="final-sub"></div>
+    <div class="section-tag">Classificação final</div>
+    <div id="final-scoreboard"></div>
+    <div id="final-host-controls" style="display:none;margin-top:1rem">
+      <button class="btn btn-primary" onclick="resetMatch()">🔄 Nova partida</button>
+    </div>
+    <div id="final-guest-controls" style="display:none;margin-top:1rem">
+      <div class="waiting-msg"><div class="pulse-dot"></div> Aguardando o host iniciar outra partida...</div>
+    </div>
+    <button class="btn btn-danger" onclick="leaveRoom()">Sair da sala</button>
+  </div>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div id="modal-how" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h2>🃏 Como Jogar</h2>
+    <div class="info-box"><strong>Quem disse o quê?</strong> Vence quem chegar primeiro a <strong>10 pontos</strong>. Todos adivinham ao mesmo tempo quem escreveu cada dica <em>e</em> a ordem dos números.</div>
+    <div class="rule-step"><div class="rule-num">1</div><div class="rule-text"><strong>Crie ou entre em uma sala</strong> com o código. O <em>Host</em> escolhe o tema de cada rodada.</div></div>
+    <div class="rule-step"><div class="rule-num">2</div><div class="rule-text">Cada um vê seu número secreto (1 a 100) e <strong>escreve uma dica</strong>. As dicas ficam escondidas até todos enviarem.</div></div>
+    <div class="rule-step"><div class="rule-num">3</div><div class="rule-text">As dicas aparecem <strong>embaralhadas e anônimas</strong>. Primeiro marque <strong>quem escreveu</strong> cada uma e vote na <strong>⭐ melhor dica</strong>; depois coloque na <strong>ordem dos números</strong>.</div></div>
+    <div class="rule-step"><div class="rule-num">4</div><div class="rule-text"><strong>+1</strong> por dica na posição certa · <strong>+1</strong> por autor certo.</div></div>
+    <div class="rule-step"><div class="rule-num">5</div><div class="rule-text">Quem dá a dica também pontua: <strong>+1 melhor dica</strong> (mais votada) · <strong>+1 clareza</strong> se a maioria acertar a posição dela · <strong>+1 disfarce</strong> se ninguém descobrir que foi você.</div></div>
+    <div class="warn-box">🚫 Não cite números, valores, porcentagens ou quantidades na dica!</div>
+    <button class="btn btn-primary" onclick="document.getElementById('modal-how').classList.remove('open')" style="margin-top:.25rem">Entendi!</button>
+  </div>
+</div>
+
+<div id="toast">Copiado!</div>
+
+<!-- ══ BACK END: dados (Firebase) e regras do jogo ══ -->
+<script src="backend/firebase.js"></script>
+<script src="backend/game/rng.js"></script>
+<script src="backend/game/themes.js"></script>
+<script src="backend/game/rules.js"></script>
+<script src="backend/rooms.js"></script>
+
+<!-- ══ FRONT END: estado da tela e cada página ══ -->
+<script src="frontend/js/ui.js"></script>
+<script src="frontend/js/screens/home.js"></script>
+<script src="frontend/js/screens/lobby.js"></script>
+<script src="frontend/js/screens/theme-pick.js"></script>
+<script src="frontend/js/screens/hints.js"></script>
+<script src="frontend/js/screens/guessing.js"></script>
+<script src="frontend/js/screens/reveal.js"></script>
+<script src="frontend/js/screens/scorebar.js"></script>
+<script src="frontend/js/screens/final.js"></script>
+<script src="frontend/js/router.js"></script>
+<script src="frontend/js/main.js"></script>
+</body>
+</html>

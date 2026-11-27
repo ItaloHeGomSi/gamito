@@ -1,0 +1,71 @@
+// ══════════════════════════════════
+// ESTADO LOCAL DA TELA E UTILIDADES DE INTERFACE
+// ══════════════════════════════════
+const state = {
+  gameCode:'', numPlayers:0, myPlayerNum:1, nickname:'',
+  isHost:false, round:1, roundKey:'', roundPlayers:[],
+  groupIdx:0, groupThemes:[], themeNums:[], firstThemeNum:1, lastThemeNum:5,
+  playerNumbers:[], myNumber:0, theme:null, selectedGroupLocal:null,
+  playerNames:{},
+  cards:[], guessOrder:[], guessAuthors:{}, guessSent:false, guessDirty:false
+};
+
+// ── Navegação entre telas
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ── Avisos e utilidades
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyCode() {
+  navigator.clipboard?.writeText(state.gameCode).catch(()=>{});
+  toast('Código copiado: ' + state.gameCode);
+}
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function playerLabel(num) {
+  return state.playerNames[num] || `Jogador ${num}`;
+}
+function numberOf(playerNum) {
+  return state.playerNumbers[playerNum - 1];
+}
+function updateRoundPills() {
+  document.querySelectorAll('[data-round-pill]').forEach(el => el.textContent = `Rodada ${state.round} · meta ${TARGET_SCORE} pts`);
+}
+// Guarda no estado o grupo de temas escolhido
+function setThemeGroup(gIdx) {
+  const g = themeGroup(gIdx);
+  state.groupIdx = gIdx;
+  state.groupThemes = g.themes;
+  state.themeNums = g.nums;
+  state.firstThemeNum = g.nums[0];
+  state.lastThemeNum = g.nums[4];
+}
+
+// Recalcula números/tema quando a rodada ou os jogadores da rodada mudam
+function syncRound(data) {
+  const round = data.round || 1;
+  const rp = toArr(data.roundPlayers).filter(x => x != null).map(Number);
+  const seed = data.matchSeed || '';
+  const key = seed + '|' + round + '|' + rp.join(',');
+  if (key === state.roundKey) return;
+  state.roundKey = key;
+  // A semente da partida evita repetir números/temas numa nova partida na mesma sala
+  const g = computeGame(state.gameCode + (seed ? '#' + seed : ''), round);
+  Object.assign(state, {
+    round, roundPlayers: rp, numPlayers: rp.length,
+    groupIdx: g.groupIdx, groupThemes: g.groupThemes, themeNums: g.themeNums,
+    firstThemeNum: g.themeNums[0], lastThemeNum: g.themeNums[4],
+    playerNumbers: g.playerNumbers, myNumber: g.playerNumbers[state.myPlayerNum - 1],
+    theme: null, selectedGroupLocal: null
+  });
+  updateRoundPills();
+}
