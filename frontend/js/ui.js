@@ -34,6 +34,14 @@ function esc(str) {
 function playerLabel(num) {
   return state.playerNames[num] || `Jogador ${num}`;
 }
+// Cor fixa de cada jogador (avatar no painel e na barra), em tons que combinam com o feltro
+const PLAYER_COLORS = ['#c9a25a', '#e07a6a', '#6fc2b4', '#93ade6', '#c99ad6', '#e6c46a', '#8fcf8a', '#e892b0', '#a6cbe0', '#dba982'];
+function playerColor(num) {
+  return PLAYER_COLORS[(num - 1) % PLAYER_COLORS.length];
+}
+function initial(num) {
+  return (playerLabel(num).trim()[0] || '?').toUpperCase();
+}
 function numberOf(playerNum) {
   return state.playerNumbers[playerNum - 1];
 }

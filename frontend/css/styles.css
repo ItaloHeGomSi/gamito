@@ -439,18 +439,6 @@ select option { background:var(--surface2); }
 .sb-score { font-family:'Fraunces',Georgia,serif; font-size:1.3rem; font-weight:900; color:var(--gold); min-width:34px; text-align:right; }
 .final-trophy { font-size:3.5rem; text-align:center; }
 .final-sub { text-align:center; color:var(--text-muted); font-size:.85rem; margin:.3rem 0 1rem; }
-/* ── Barra de placar fixa ── */
-.scorebar { position:fixed; top:0; left:0; right:0; z-index:50; display:none; align-items:center; gap:.5rem; padding:.55rem .9rem; background:rgba(9,28,20,.92); border-bottom:1px solid rgba(201,162,90,.18); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); overflow-x:auto; scrollbar-width:none; }
-.scorebar::-webkit-scrollbar { display:none; }
-body.in-match .scorebar { display:flex; }
-body.in-match .screen { padding-top:4rem; }
-.sbar-round { flex-shrink:0; font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; padding-right:.6rem; border-right:1px solid var(--border); }
-.sbar-chip { flex-shrink:0; display:flex; align-items:center; gap:.35rem; font-size:.74rem; padding:.28rem .65rem; border-radius:99px; background:var(--surface); border:1px solid var(--border); white-space:nowrap; }
-.sbar-chip.me { border-color:rgba(127,179,230,.5); background:rgba(127,179,230,.08); }
-.sbar-chip.lead { border-color:rgba(201,162,90,.55); }
-.sbar-chip b { font-family:'Fraunces',Georgia,serif; color:var(--gold); font-size:.88rem; }
-.sbar-chip.bump { animation:sbarBump .7s ease; }
-@keyframes sbarBump { 0%{transform:scale(1)} 40%{transform:scale(1.15); box-shadow:0 0 14px rgba(201,162,90,.5)} 100%{transform:scale(1)} }
 /* ── Votação da melhor dica ── */
 .vote-btn { flex-shrink:0; border:1.5px solid var(--border); background:transparent; color:var(--text-muted); border-radius:9px; padding:.48rem .65rem; font-family:inherit; font-size:.74rem; font-weight:600; cursor:pointer; white-space:nowrap; transition:all .15s; }
 .vote-btn:hover { border-color:rgba(201,162,90,.5); color:var(--gold); }
@@ -503,6 +491,3 @@ body.in-match .screen { padding-top:4rem; }
 .rv-card .chip.bad { background:rgba(178,58,53,.08); border-color:rgba(178,58,53,.3); }
 .rv-card .chip.gold, .guess-card .chip.gold { background:rgba(201,162,90,.18); border-color:rgba(138,106,42,.4); }
 
-/* Barra de placar como a borda de madeira da mesa */
-.scorebar { background:#2a1a10; border-bottom:2px solid var(--gold); }
-.sbar-chip { background:rgba(0,0,0,.25); }

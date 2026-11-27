@@ -1,0 +1,80 @@
+/* ══════════════════════════════════
+   ANIMAÇÕES — efeitos usados por frontend/js/fx.js e pelas telas
+   ══════════════════════════════════ */
+
+/* ── Efeitos genéricos (FX.replay) ── */
+.fx-pop  { animation:fxPop .55s cubic-bezier(.3,1.6,.5,1); }
+.fx-glow { animation:fxGlow 1.2s ease; }
+.fx-swap { animation:fxSwap .45s ease; }
+@keyframes fxPop  { 0% { transform:scale(1); } 40% { transform:scale(1.3); } 100% { transform:scale(1); } }
+@keyframes fxGlow { 0% { box-shadow:0 0 0 0 rgba(201,162,90,.0); } 30% { box-shadow:0 0 0 3px rgba(201,162,90,.7), 0 0 22px rgba(201,162,90,.45); } 100% { box-shadow:0 0 0 0 rgba(201,162,90,0); } }
+@keyframes fxSwap { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+/* "+2" subindo */
+.fx-float {
+  position:fixed; z-index:300; pointer-events:none; transform:translate(-50%,0);
+  font-family:'Fraunces',Georgia,serif; font-weight:900; font-size:1.1rem; color:var(--correct);
+  text-shadow:0 2px 6px rgba(0,0,0,.5); animation:fxFloat 1.3s ease-out forwards;
+}
+@keyframes fxFloat { 0% { opacity:0; transform:translate(-50%,6px) scale(.7); } 20% { opacity:1; transform:translate(-50%,-6px) scale(1.15); } 100% { opacity:0; transform:translate(-50%,-38px) scale(1); } }
+
+/* Cartinha voando (dica / palpite enviado) */
+.fx-flycard {
+  position:fixed; left:0; top:0; z-index:300; pointer-events:none; width:28px; height:38px; margin:-19px 0 0 -14px;
+  border-radius:5px; background:#7a1f24; border:2px solid var(--card-bg); box-shadow:0 6px 14px rgba(0,0,0,.4);
+}
+
+/* Chuva de cartinhas (vitória) */
+.fx-confetti {
+  position:fixed; top:-30px; z-index:300; pointer-events:none; width:12px; height:17px; border-radius:2px;
+  border:1px solid rgba(0,0,0,.15); animation:fxFall linear forwards;
+}
+@keyframes fxFall {
+  from { transform:translate(0,0) rotate(0); opacity:1; }
+  to   { transform:translate(var(--drift), 110vh) rotate(var(--spin)); opacity:.9; }
+}
+
+/* ── Sua carta: é "distribuída" do deque ao começar a rodada ── */
+.card-flip-wrap.deal-in { animation:dealIn .85s cubic-bezier(.2,.9,.3,1.15) both; }
+@keyframes dealIn {
+  0%   { transform:translateY(-55vh) rotate(-28deg) scale(.45); opacity:0; }
+  60%  { opacity:1; }
+  100% { transform:none; opacity:1; }
+}
+
+/* Tema escolhido "salta" */
+.tp-card.selected { animation:fxPop .45s cubic-bezier(.3,1.6,.5,1); }
+
+/* Botões de envio confirmados */
+.btn-confirm-hint.confirmed { animation:fxPop .5s cubic-bezier(.3,1.6,.5,1); }
+
+/* ── Revelação ── */
+.results-title.fx-swap { animation:titleIn .5s cubic-bezier(.2,.8,.2,1.2); }
+@keyframes titleIn { from { opacity:0; transform:translateY(-10px) scale(.92); } to { opacity:1; transform:none; } }
+.rv-card.best { animation:bestIn .9s cubic-bezier(.2,.9,.3,1.2) both, bestShine 2.4s 1s ease-in-out infinite; }
+@keyframes bestIn { 0% { opacity:0; transform:rotateY(90deg) scale(.7); } 100% { opacity:1; transform:none; } }
+@keyframes bestShine { 0%,100% { box-shadow:0 0 0 2px rgba(201,162,90,.45), 0 6px 16px rgba(0,0,0,.28); } 50% { box-shadow:0 0 0 3px rgba(201,162,90,.8), 0 0 26px rgba(201,162,90,.5); } }
+.best-star { animation:starSpin 1.1s .3s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes starSpin { from { transform:rotate(-180deg) scale(0); } to { transform:none; } }
+/* Etapa 3: a carta vira mostrando o número */
+#correct-order-list .rv-card { animation:cardFlipIn .6s cubic-bezier(.2,.8,.2,1) forwards; transform-origin:50% 50%; }
+@keyframes cardFlipIn { from { opacity:0; transform:perspective(600px) rotateX(-80deg); } to { opacity:1; transform:none; } }
+/* Etapa 4: cada linha de pontos aparece em sequência */
+.pt-card { animation:slideIn .4s ease both; }
+.pt-item { animation:fxSwap .35s ease both; }
+.pt-item:nth-child(2) { animation-delay:.15s; } .pt-item:nth-child(3) { animation-delay:.3s; }
+.pt-item:nth-child(4) { animation-delay:.45s; } .pt-item:nth-child(5) { animation-delay:.6s; }
+.pt-item:nth-child(6) { animation-delay:.75s; }
+.pt-item.gain .v { display:inline-block; animation:fxPop .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay:inherit; }
+
+/* ── Final ── */
+.final-trophy { animation:trophy 1s cubic-bezier(.3,1.6,.5,1) both, bounce 2s 1.2s ease-in-out infinite; }
+@keyframes trophy { from { transform:translateY(-40px) scale(.3) rotate(-20deg); opacity:0; } to { transform:none; opacity:1; } }
+#final-scoreboard .sb-row { animation:slideIn .45s ease both; }
+#final-scoreboard .sb-row:nth-child(1) { animation-delay:.3s; } #final-scoreboard .sb-row:nth-child(2) { animation-delay:.45s; }
+#final-scoreboard .sb-row:nth-child(3) { animation-delay:.6s; } #final-scoreboard .sb-row:nth-child(n+4) { animation-delay:.75s; }
+
+/* ── Quem prefere menos movimento: desliga tudo ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}

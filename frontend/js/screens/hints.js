@@ -16,6 +16,7 @@ function enterHintPhase(data) {
   applyThemeToScreens();
   startHintTimer(data.hintStartTime || Date.now());
   showScreen('screen-card');
+  FX.replay(document.getElementById('card-flip-wrap'), 'deal-in'); // a carta chega "distribuída" do deque
 }
 function applyThemeToScreens() {
   const theme = state.theme, n = state.myNumber;
@@ -74,6 +75,7 @@ async function confirmHint() {
   btn.textContent = '✓ Dica enviada!';
   status.textContent = '✓ enviada';
   status.className = 'hint-status sent';
+  FX.flyCard(btn, playerAnchor(state.myPlayerNum));
 }
 
 function resetHintInput() {

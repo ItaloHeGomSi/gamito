@@ -36,6 +36,10 @@ function renderReveal(data) {
   document.getElementById('results-title').textContent = ['⭐ Melhor dica', 'Quem escreveu?', 'Qual era a ordem?', 'Pontuação da rodada'][stage-1];
   document.getElementById('result-theme-name').textContent = state.theme?.name || '—';
   [1,2,3,4].forEach(k => document.getElementById('reveal-stage-' + k).style.display = k === stage ? 'block' : 'none');
+  const stageKey = `${state.round}|${stage}`;
+  const newStage = state.lastRevealKey !== stageKey;
+  state.lastRevealKey = stageKey;
+  if (newStage) FX.replay(document.getElementById('results-title'), 'fx-swap');
 
   if (stage === 1) {
     const myVote = my && my.vote !== undefined && my.vote !== null ? Number(my.vote) : null;
@@ -105,11 +109,13 @@ function renderReveal(data) {
           <div class="rv-pos">${pos+1}º</div>
           <div class="gc-letter">${LETTERS[ci]}</div>
           <div class="gc-hint${c.h?'':' empty'}"><strong style="font-style:normal">${esc(playerLabel(c.p))}</strong>${mine?' (Você)':''}<br>${c.h ? esc(c.h) : '(não enviou dica)'}</div>
-          <div class="rv-num">${numberOf(c.p)}</div>
+          <div class="rv-num" data-n="${numberOf(c.p)}">${numberOf(c.p)}</div>
         </div>
         ${meta.length ? `<div class="rv-meta">${meta.join('')}</div>` : ''}
       </div>`;
     }).join('');
+    if (newStage) document.querySelectorAll('#correct-order-list .rv-num').forEach((el, i) =>
+      FX.countUp(el, 0, Number(el.dataset.n), { duration:700, delay:250 + i * 100 }));
   }
 
   if (stage === 4) {
@@ -135,6 +141,11 @@ function renderReveal(data) {
     }).join('');
     document.getElementById('scoreboard-title').textContent = `Placar · meta ${TARGET_SCORE} pontos`;
     renderScoreboard(document.getElementById('scoreboard'), data, true);
+    // Totais da rodada contam de 0 até o valor
+    if (newStage) document.querySelectorAll('#round-breakdown .pt-total').forEach((el, i) => {
+      const n = Number(el.textContent.replace('+', '')) || 0;
+      FX.countUp(el, 0, n, { duration:800, delay:300 + i * 150, prefix:'+' });
+    });
   }
 
   // ── Controles

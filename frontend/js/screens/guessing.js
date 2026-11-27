@@ -30,6 +30,7 @@ function enterGuessing(data) {
   renderGuessCards();
   updateSubmitBtn();
   showScreen('screen-guess-authors');
+  FX.stagger(document.getElementById('author-cards'));
 }
 
 function hintHtml(c) {
@@ -96,6 +97,7 @@ function goToOrderStep() {
   if (problem) { toast(problem); return; }
   renderGuessCards();
   showScreen('screen-ordering');
+  FX.stagger(document.getElementById('cards-list'));
 }
 function backToAuthors() {
   renderAuthorCards();
@@ -119,6 +121,7 @@ function renderGuessCards() {
     const voted = state.guessVote === ci;
     const el = document.createElement('div');
     el.className = `ord-card guess-card${mine?' is-me':''}${voted?' voted':''}`;
+    el.dataset.key = ci;
     el.innerHTML = `
       <div class="gc-top">
         <div class="ord-pos">${pos+1}º</div>
@@ -153,7 +156,7 @@ function moveGuess(from, to) {
   const [m] = state.guessOrder.splice(from, 1);
   state.guessOrder.splice(to, 0, m);
   markGuessEdited();
-  renderGuessCards();
+  FX.flip(document.getElementById('cards-list'), renderGuessCards); // a carta desliza até a nova posição
 }
 
 function markGuessEdited() {
@@ -177,6 +180,7 @@ async function submitGuess() {
   state.guessSent = true;
   state.guessDirty = false;
   updateSubmitBtn();
+  FX.flyCard(document.getElementById('submit-guess-btn'), playerAnchor(state.myPlayerNum));
   toast('Palpite enviado!');
 }
 

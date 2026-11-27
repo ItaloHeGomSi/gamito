@@ -12,7 +12,7 @@ function startRoomListener(code) {
     if (!data) {
       if (!state.isHost) {
         Rooms.unwatch(code); roomListener = null; lastPhase = '';
-        clearHintTimer(); hideScorebar();
+        clearHintTimer(); hideMatchPanel();
         showScreen('screen-home');
         toast('A sala foi encerrada pelo host.');
       }
@@ -28,7 +28,7 @@ function startRoomListener(code) {
     if (!state.isHost && data.kicked?.[state.myPlayerNum]) {
       if (roomListener) { Rooms.unwatch(state.gameCode); roomListener = null; }
       lastPhase = '';
-      clearHintTimer(); hideScorebar();
+      clearHintTimer(); hideMatchPanel();
       showScreen('screen-home');
       toast('⛔ Você foi expulso da sala pelo host.');
       return;
@@ -36,7 +36,7 @@ function startRoomListener(code) {
 
     const status = data.status || 'lobby';
     if (status !== 'lobby') syncRound(data);
-    renderScorebar(data);
+    renderMatchPanel(data);
     const phase = `${status}|${data.round || 1}`;
     const isNew = phase !== lastPhase;
     lastPhase = phase;
@@ -63,7 +63,7 @@ function startRoomListener(code) {
         renderReveal(data);
         break;
       case 'final':
-        if (isNew) showScreen('screen-final');
+        if (isNew) { showScreen('screen-final'); FX.confetti(); }
         renderFinal(data);
         break;
     }
@@ -76,7 +76,7 @@ async function leaveRoom() {
     const code = state.gameCode;
     if (roomListener) { Rooms.unwatch(code); roomListener = null; }
     lastPhase = '';
-    clearHintTimer(); hideScorebar();
+    clearHintTimer(); hideMatchPanel();
     try {
       if (state.isHost) await Rooms.removeRoom(code);
       else await Rooms.removePlayer(code, state.myPlayerNum);

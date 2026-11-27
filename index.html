@@ -6,13 +6,44 @@
   <title>ITO — Competitivo</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="frontend/css/styles.css">
+  <link rel="stylesheet" href="frontend/css/match-panel.css">
+  <link rel="stylesheet" href="frontend/css/animations.css">
   <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
 </head>
 <body>
 
 <!-- ══ HOME ══ -->
-<div class="scorebar" id="scorebar"></div>
+<!-- ══ BARRA DE JOGO (topo, durante a partida) ══ -->
+<div class="hud" id="hud">
+  <div class="hud-top">
+    <span class="hud-round" id="hud-round">Rodada 1</span>
+    <div class="hud-phases" id="hud-phases"></div>
+  </div>
+  <button class="hud-players" onclick="openPlayersPanel()" aria-label="Ver jogadores e pontos">
+    <div class="hud-avatars" id="hud-avatars"></div>
+    <span class="hud-count"><span aria-hidden="true">👥</span> <span id="hud-count">0</span></span>
+  </button>
+  <div class="hud-action" id="hud-action" role="status" aria-live="polite"></div>
+</div>
+
+<!-- ══ PAINEL DE JOGADORES (lateral no computador, gaveta no celular) ══ -->
+<div class="pp-backdrop" onclick="closePlayersPanel()"></div>
+<aside class="players-panel" id="players-panel" aria-label="Jogadores e pontuação">
+  <div class="pp-head">
+    <div>
+      <div class="pp-title">Jogadores</div>
+      <div class="pp-meta" id="pp-meta"></div>
+    </div>
+    <button class="pp-close" onclick="closePlayersPanel()" aria-label="Fechar">✕</button>
+  </div>
+  <div class="pp-list" id="pp-list"></div>
+  <div class="pp-legend">
+    <span><i class="pp-dot l-acting"></i>precisa agir</span>
+    <span><i class="pp-dot l-done"></i>já fez</span>
+    <span><i class="pp-dot l-idle"></i>aguardando</span>
+  </div>
+</aside>
 
 <div id="screen-home" class="screen active">
   <div class="logo">ito</div>
@@ -346,13 +377,14 @@
 
 <!-- ══ FRONT END: estado da tela e cada página ══ -->
 <script src="frontend/js/ui.js"></script>
+<script src="frontend/js/fx.js"></script>
 <script src="frontend/js/screens/home.js"></script>
 <script src="frontend/js/screens/lobby.js"></script>
 <script src="frontend/js/screens/theme-pick.js"></script>
 <script src="frontend/js/screens/hints.js"></script>
 <script src="frontend/js/screens/guessing.js"></script>
 <script src="frontend/js/screens/reveal.js"></script>
-<script src="frontend/js/screens/scorebar.js"></script>
+<script src="frontend/js/screens/match-panel.js"></script>
 <script src="frontend/js/screens/final.js"></script>
 <script src="frontend/js/router.js"></script>
 <script src="frontend/js/main.js"></script>
