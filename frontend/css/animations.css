@@ -74,7 +74,32 @@
 #final-scoreboard .sb-row:nth-child(1) { animation-delay:.3s; } #final-scoreboard .sb-row:nth-child(2) { animation-delay:.45s; }
 #final-scoreboard .sb-row:nth-child(3) { animation-delay:.6s; } #final-scoreboard .sb-row:nth-child(n+4) { animation-delay:.75s; }
 
-/* ── Quem prefere menos movimento: desliga tudo ── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+/* ── Botão "Animações: desligadas" (painel de jogadores): desliga tudo ── */
+html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+
+/* ── Roleta ── */
+/* Durante o giro os grupos continuam legíveis passando; o destaque acompanha sem atraso */
+.roulette-drum-outer.spinning .roulette-item { transition:none; }
+.roulette-drum-outer.fast .roulette-item { color:rgba(243,234,211,.5); }
+.roulette-drum-outer.fast .roulette-item.center { color:var(--gold-light); }
+.roulette-drum-outer.spinning { animation:drumHum .12s linear infinite; }
+@keyframes drumHum { 0%,100% { transform:translateX(0); } 50% { transform:translateX(1px); } }
+/* Marcadores laterais que "tiquetaqueiam" a cada grupo que passa */
+.roulette-pointer { position:absolute; inset:0; z-index:4; pointer-events:none; }
+.roulette-pointer::before, .roulette-pointer::after {
+  content:''; position:absolute; top:50%; margin-top:-9px; width:0; height:0;
+  border-top:9px solid transparent; border-bottom:9px solid transparent;
 }
+.roulette-pointer::before { left:4px;  border-left:12px solid var(--gold); transform-origin:0 50%; }
+.roulette-pointer::after  { right:4px; border-right:12px solid var(--gold); transform-origin:100% 50%; }
+.roulette-pointer.tick::before { animation:tickL .14s ease-out; }
+.roulette-pointer.tick::after  { animation:tickR .14s ease-out; }
+@keyframes tickL { 50% { transform:rotate(-28deg); } }
+@keyframes tickR { 50% { transform:rotate(28deg); } }
+.roulette-drum-outer.landing .roulette-window { animation:fxGlow 1.2s ease; }
+/* Selo dos outros jogadores enquanto o host gira */
+.tp-group-badge.spinning { animation:badgeWiggle .5s ease-in-out infinite; border-color:var(--gold); }
+.tp-group-badge.spinning .dot { animation:pulseDot .4s ease-in-out infinite; }
+@keyframes badgeWiggle { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-2deg); } 75% { transform:rotate(2deg); } }
+.tp-grid { transition:opacity .3s, filter .3s; }
+.tp-grid.dim { opacity:.3; filter:blur(1.5px); pointer-events:none; }

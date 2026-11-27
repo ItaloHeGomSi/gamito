@@ -67,8 +67,12 @@ const Rooms = {
       roundPlayers, numPlayers: roundPlayers.length, scores, roundPoints:null
     });
   },
+  // Grava o grupo escolhido e, no mesmo envio, encerra o "girando" da roleta
   setPendingGroup(code, gIdx) {
-    return this.ref(code, 'pendingGroup').set(gIdx);
+    return this.ref(code).update({ pendingGroup:gIdx, spinning:null });
+  },
+  setSpinning(code, on) {
+    return this.ref(code, 'spinning').set(on ? true : null);
   },
   setPendingTheme(code, i) {
     return this.ref(code, 'pendingTheme').set(i);
@@ -76,7 +80,7 @@ const Rooms = {
   confirmTheme(code, themeIdx, groupIdx) {
     return this.ref(code).update({
       status:'playing', selectedTheme:themeIdx,
-      selectedGroup:groupIdx, pendingGroup:null, pendingTheme:null,
+      selectedGroup:groupIdx, pendingGroup:null, pendingTheme:null, spinning:null,
       hintStartTime: Date.now(), hints:null
     });
   },
@@ -115,14 +119,14 @@ const Rooms = {
     const rp = playerList(d.players);
     await this.ref(code).update({
       status:'theme-pick', round: r + 1, roundPlayers: rp, numPlayers: rp.length,
-      selectedTheme:null, pendingTheme:null, pendingGroup:null, selectedGroup:null,
+      selectedTheme:null, pendingTheme:null, pendingGroup:null, selectedGroup:null, spinning:null,
       hints:null, hintStartTime:null, cards:null, guesses:null, revealStage:null, roundPoints:null
     });
   },
   resetMatch(code) {
     return this.ref(code).update({
       status:'lobby', round:1, scores:null, roundPoints:null, roundPlayers:null, scoredRound:null,
-      selectedTheme:null, pendingTheme:null, pendingGroup:null, selectedGroup:null,
+      selectedTheme:null, pendingTheme:null, pendingGroup:null, selectedGroup:null, spinning:null,
       hints:null, hintStartTime:null, cards:null, guesses:null, revealStage:null, kicked:null
     });
   }

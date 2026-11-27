@@ -166,8 +166,6 @@ select option { background:var(--surface2); }
   color:var(--gold); font-size:.98rem; font-weight:700;
   filter:blur(0); letter-spacing:.02em;
 }
-.roulette-drum-outer.spinning .roulette-item { filter:blur(2px); color:rgba(255,255,255,.15); }
-.roulette-drum-outer.spinning .roulette-item.center { filter:blur(3px); color:rgba(255,255,255,.2); }
 .roulette-btn-row { display:flex; gap:.6rem; margin-top:.6rem; }
 .btn-spin {
   flex:1; padding:.78rem; border:none; border-radius:12px;

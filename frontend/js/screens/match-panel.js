@@ -42,6 +42,7 @@ function actionLine(data, ids) {
   const allDone = acting.length === 0;
   switch (data.status) {
     case 'theme-pick':
+      if (data.spinning && !state.isHost) return { you:false, text:`🎰 ${playerLabel(1)} está girando a roleta...` };
       return state.isHost ? { you:true, text:'Sua vez: gire a roleta e escolha o tema da rodada' }
                           : { you:false, text:`${playerLabel(1)} está escolhendo o tema` };
     case 'playing':

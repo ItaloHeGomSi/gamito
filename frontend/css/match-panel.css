@@ -125,3 +125,9 @@ body.in-match.pp-open .pp-backdrop { opacity:1; pointer-events:auto; }
 
 /* A barra já mostra rodada e meta: esconde a pílula repetida dentro das telas */
 body.in-match .round-pill { display:none; }
+
+.anim-toggle {
+  width:100%; margin-top:.4rem; padding:.45rem .6rem; border-radius:9px; cursor:pointer;
+  background:rgba(0,0,0,.2); border:1px solid var(--border); color:var(--text-muted); font-family:inherit; font-size:.72rem; text-align:left;
+}
+.anim-toggle:hover { border-color:rgba(201,162,90,.5); color:var(--text); }

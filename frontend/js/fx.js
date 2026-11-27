@@ -1,10 +1,20 @@
 // ══════════════════════════════════
 // ANIMAÇÕES — utilitários reaproveitados pelas telas.
-// Todas respeitam a preferência do sistema "reduzir movimento".
+// Podem ser desligadas pelo botão "Animações" do painel de jogadores (fica salvo no navegador).
 // ══════════════════════════════════
 const FX = {
   reduced() {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    try { return localStorage.getItem('ito-anim') === 'off'; } catch (e) { return false; }
+  },
+  setEnabled(on) {
+    try { localStorage.setItem('ito-anim', on ? 'on' : 'off'); } catch (e) {}
+    this.applySetting();
+  },
+  applySetting() {
+    const off = this.reduced();
+    document.documentElement.classList.toggle('no-anim', off);
+    const btn = document.getElementById('anim-toggle');
+    if (btn) btn.textContent = off ? '✨ Animações: desligadas' : '✨ Animações: ligadas';
   },
 
   // Re-renderiza uma lista e anima cada item (data-key) da posição antiga até a nova
