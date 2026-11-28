@@ -82,6 +82,7 @@ function renderAuthorCards() {
     if (vb) vb.onclick = () => setVote(ci);
     list.appendChild(el);
   });
+  Table.markGuesses(); // o seu chute aparece também nas dicas da mesa
 }
 
 function setAuthor(ci, p) {

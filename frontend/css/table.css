@@ -125,3 +125,54 @@ body.on-table .sheet-dup { display:none; }
 .tb-skip { right:10px; bottom:8px; }
 .tb-board { left:10px; bottom:8px; }
 @media (min-width:1000px) { .tb-board { display:none; } }
+
+/* ══ Dicas abertas na mesa (palpites e revelação) ══ */
+.tb-center.compact .tb-c-main, .tb-center.compact .tb-c-sub { display:none; }
+.tb-tile {
+  position:absolute; transform:translate(-50%,-50%); z-index:2; perspective:500px;
+  transition:left .75s cubic-bezier(.3,.8,.25,1), top .75s cubic-bezier(.3,.8,.25,1), width .6s ease, height .6s ease, opacity .4s ease, transform .4s cubic-bezier(.3,1.5,.5,1);
+}
+.tb-tile.hidden { opacity:0; transform:translate(-50%,-50%) scale(.4); }
+.tt-inner { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .6s cubic-bezier(.4,0,.2,1); }
+.tb-tile.flipped .tt-inner { transform:rotateY(180deg); }
+.tt-front, .tt-back {
+  position:absolute; inset:0; border-radius:7px; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  background:var(--card-bg); border:2px solid var(--card-border); box-shadow:0 4px 10px rgba(0,0,0,.45);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:2px 4px;
+  transition:box-shadow .3s, border-color .3s;
+}
+.tt-back { transform:rotateY(180deg); }
+.tt-l { font-family:'Fraunces',Georgia,serif; font-weight:900; font-size:.9rem; color:var(--card-red); line-height:1; }
+.tt-h { font-size:.5rem; line-height:1.15; text-align:center; color:#4a3b2a; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.table-stage.big .tt-l { font-size:1.05rem; }
+.table-stage.big .tt-h { font-size:.62rem; -webkit-line-clamp:3; }
+.tb-tile.empty .tt-front { opacity:.6; }
+.tb-tile.at-seat .tt-h { display:none; }
+.tt-n { font-family:'Fraunces',Georgia,serif; font-weight:900; font-size:1rem; color:var(--card-red); line-height:1; }
+.table-stage.big .tt-n { font-size:1.3rem; }
+.tt-l2 { font-size:.5rem; color:#7a6a55; margin-top:2px; }
+.tb-tile.is-me .tt-front, .tb-tile.is-me .tt-back { border-color:var(--blue); }
+.tb-tile.ok .tt-front, .tb-tile.ok .tt-back { box-shadow:0 0 0 3px var(--correct), 0 4px 10px rgba(0,0,0,.45); }
+.tb-tile.bad .tt-front, .tb-tile.bad .tt-back { box-shadow:0 0 0 3px var(--wrong), 0 4px 10px rgba(0,0,0,.45); }
+/* Melhor dica */
+.tb-tile.best { z-index:3; transform:translate(-50%,-50%) scale(1.15); }
+.tb-tile.best .tt-front { border-color:var(--gold); animation:bestShine 2.4s .6s ease-in-out infinite; }
+.tt-votes:empty { display:none; }
+.tt-votes {
+  position:absolute; top:-8px; right:-8px; z-index:4; font-size:.55rem; font-weight:700; white-space:nowrap;
+  background:#2a1a10; color:var(--gold-light); border:1px solid var(--gold); border-radius:99px; padding:0 .3rem;
+  animation:fxPop .5s cubic-bezier(.3,1.6,.5,1);
+}
+/* Palpites (só na sua tela): seu chute de autor e seu voto */
+.tt-guess.av { position:absolute; right:-6px; bottom:-6px; z-index:4; width:18px; height:18px; font-size:.55rem; box-shadow:0 0 0 2px #2a1a10; animation:fxPop .4s cubic-bezier(.3,1.6,.5,1); }
+.tt-guess[hidden] { display:none; }
+.tb-tile.voted::before {
+  content:'⭐'; position:absolute; left:-7px; top:-8px; z-index:4; font-size:.75rem; animation:fxPop .4s cubic-bezier(.3,1.6,.5,1);
+}
+/* Fichas */
+.tb-chip {
+  position:absolute; z-index:6; width:16px; height:16px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, #e3c27e 0 45%, #c9a25a 46% 100%); border:2px dashed #7a1f24;
+  box-shadow:0 2px 5px rgba(0,0,0,.5);
+}
+.tb-center.compact { width:auto !important; white-space:nowrap; }

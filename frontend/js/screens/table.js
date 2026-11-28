@@ -4,7 +4,10 @@
 //   • cada cadeira mostra pontos e o status da fase (anel dourado = precisa agir, verde = já fez);
 //   • o centro da mesa mostra o que está acontecendo (roleta, tema da rodada, campeão);
 //   • na fase de dicas o baralho distribui uma carta para cada um, que fica na frente da cadeira
-//     e ganha um ✓ quando a dica é enviada; no fim da rodada as cartas voltam para o baralho.
+//     e ganha um ✓ quando a dica é enviada; no fim da rodada as cartas voltam para o baralho;
+//   • nos palpites as dicas ficam abertas no centro (A, B, C…), com o seu chute de autor e o seu ⭐;
+//   • na revelação: a melhor dica brilha, cada dica vai até quem escreveu, as cartas viram
+//     mostrando o número e as fichas voam para quem pontuou.
 // As ações de cada fase ficam no painel abaixo da mesa (as telas de sempre).
 // ══════════════════════════════════
 const TABLE_T = {
@@ -16,10 +19,12 @@ const TABLE_T = {
   collect:420    // cartas voltando para o baralho
 };
 const PHASE_NAMES = { playing:'Dicas', guessing:'Palpites', reveal:'Resultado' };
+const REVEAL_CENTER = ['⭐ Melhor dica', 'Quem escreveu?', 'Os números', 'Pontos da rodada'];
 
 const Table = {
   el:null, geo:null, key:'', order:[], seats:{}, cards:{}, timers:[],
   dealing:false, dealtRound:null, popUntil:0, data:null, lastScores:{}, lastKind:{}, centerKey:'',
+  tiles:[], tilesRound:null, tileStage:-1, tilesReadyAt:0, chipsUntil:0, res:null, gridTop:0,
 
   // ── Monta a mesa (uma vez por partida)
   ensure() {
@@ -46,7 +51,8 @@ const Table = {
     this.clearTimers();
     if (this.el) this.el.remove();
     Object.assign(this, { el:null, geo:null, key:'', order:[], seats:{}, cards:{}, dealing:false, dealtRound:null,
-                          popUntil:0, data:null, lastScores:{}, lastKind:{}, centerKey:'' });
+                          popUntil:0, data:null, lastScores:{}, lastKind:{}, centerKey:'',
+                          tiles:[], tilesRound:null, tileStage:-1, tilesReadyAt:0, chipsUntil:0, res:null, gridTop:0 });
     document.body.classList.remove('on-table');
     const real = document.getElementById('card-flip-wrap');
     if (real) real.style.visibility = '';
@@ -62,9 +68,9 @@ const Table = {
     document.body.classList.add('on-table');
     const ids = playerList(data.players);
     this.layout(ids, first && (data.round || 1) === 1);
-    this.updateSeats(data, ids);
-    this.updateCenter(data);
     this.updateCards(data);
+    this.updateCenter(data);
+    this.updateSeats(data, ids);
   },
 
   // ── Geometria: faixa abaixo da barra de jogo (e ao lado do painel, no computador)
@@ -121,6 +127,8 @@ const Table = {
       s.style.top = ps.y + 'px';
     });
     Object.entries(this.cards).forEach(([p, c]) => this.placeCard(c, +p));
+    this.el.classList.toggle('big', W >= 700);
+    if (this.tiles.length && this.data) this.arrangeTiles(this.data, this.tileStage);
   },
 
   // Ponto na elipse da mesa (θ = 90° é embaixo); f = 1 na borda, menor = mais para dentro
@@ -148,9 +156,9 @@ const Table = {
       const b = s.querySelector('.ds-chips b');
       const prev = this.lastScores[p];
       if (prev !== undefined && prev !== v) {
-        FX.countUp(b, prev, v, { duration:900 });
-        if (v > prev) FX.floatText(b, `+${v - prev}`);
-        FX.replay(s, 'fx-pop');
+        const wait = Math.max(0, this.chipsUntil - Date.now()); // espera as fichas chegarem
+        FX.countUp(b, prev, v, { duration:900, delay:wait });
+        this.at(wait, () => { if (v > prev) FX.floatText(b, `+${v - prev}`); FX.replay(s, 'fx-pop'); });
       } else if (prev === undefined) b.textContent = v;
       if (this.lastKind[p] && this.lastKind[p] !== 'done' && st.kind === 'done') FX.replay(s, 'fx-pop');
       this.lastScores[p] = v;
@@ -182,14 +190,18 @@ const Table = {
     } else {
       const th = (data.selectedGroup != null && data.selectedTheme != null)
         ? themeGroup(data.selectedGroup).themes[data.selectedTheme] : state.theme;
-      top = `Rodada ${round} · ${PHASE_NAMES[st] || ''}`;
+      const stage = st === 'reveal' ? (data.revealStage || 1) : 0;
+      top = stage ? REVEAL_CENTER[stage - 1] : `Rodada ${round} · ${PHASE_NAMES[st] || ''}`;
       main = th?.name || '';
       sub = th ? `${th.min}  ⟷  ${th.max}` : '';
+      // Com as dicas no centro, só o título fica, logo acima delas
+      if (st === 'guessing' || stage === 1) { cls = 'compact'; main = ''; sub = ''; }
     }
+    const c = this.el.querySelector('.tb-center');
+    c.style.top = (cls === 'compact' && this.gridTop ? this.gridTop - 13 : this.geo.cy) + 'px';
     const key = [top, main, sub].join('|');
     if (key === this.centerKey) return;
     this.centerKey = key;
-    const c = this.el.querySelector('.tb-center');
     c.className = `tb-center ${cls}`;
     c.querySelector('.tb-c-top').textContent = top;
     c.querySelector('.tb-c-main').textContent = main;
@@ -201,11 +213,13 @@ const Table = {
   updateCards(data) {
     const st = data.status, round = data.round || 1;
     if (st === 'theme-pick' || st === 'final') return this.collect();
-    if (!this.dealing && this.dealtRound !== round) {
-      if (st === 'playing') return; // a distribuição começa ao entrar na fase de dicas (deal)
-      this.dealtRound = round;      // entrou no meio da rodada: as cartas já estão na mesa
-      this.roundIds(data).forEach(p => this.addCard(p));
+    if (st === 'guessing' || st === 'reveal') {
+      // As cartas viradas voltam ao centro e saem embaralhadas como dicas abertas
+      if (Object.keys(this.cards).length) this.tilesReadyAt = Date.now() + this.gather();
+      this.dealtRound = round;
+      return this.updateTiles(data);
     }
+    if (this.dealing || this.dealtRound !== round) return; // a distribuição começa ao entrar na fase de dicas (deal)
     Object.entries(this.cards).forEach(([p, c]) => {
       c.classList.toggle('sent', st === 'playing' && !!data.hints?.[p]);
     });
@@ -345,10 +359,16 @@ const Table = {
   // ── Fim da rodada: as cartas voltam para o baralho
   collect() {
     this.dealtRound = null;
+    this.clearTiles();
+    this.gather();
+  },
+
+  // Cartas viradas voltam ao baralho; retorna quanto tempo leva
+  gather() {
     const cards = Object.values(this.cards);
     this.cards = {};
-    if (!cards.length) return;
-    if (FX.reduced()) { cards.forEach(c => c.remove()); return; }
+    if (!cards.length) return 0;
+    if (FX.reduced()) { cards.forEach(c => c.remove()); return 0; }
     const { cx, cy } = this.geo;
     this.el.classList.add('collecting');
     cards.forEach((c, i) => {
@@ -359,7 +379,156 @@ const Table = {
         { transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(0deg) scale(.9)` }
       ], { duration:TABLE_T.collect, delay:i * 60, easing:'cubic-bezier(.5,0,.75,0)', fill:'forwards' }).onfinish = () => c.remove();
     });
-    this.at(TABLE_T.collect + cards.length * 60 + 200, () => this.el?.classList.remove('collecting'));
+    const total = TABLE_T.collect + cards.length * 60;
+    this.at(total + 200, () => this.el?.classList.remove('collecting'));
+    return total;
+  },
+
+  // ══ Dicas abertas na mesa (palpites e revelação) ══
+  updateTiles(data) {
+    const cards = toArr(data.cards);
+    if (!cards.length) return;
+    const round = data.round || 1;
+    if (this.tilesRound !== round || this.tiles.length !== cards.length) this.buildTiles(cards, round);
+    const stage = data.status === 'reveal' ? (data.revealStage || 1) : 0;
+    this.res = scoreRound(cards, data.guesses || {}, state.roundPlayers, state.playerNumbers);
+    const wait = this.tilesReadyAt - Date.now();
+    if (wait > 0) this.at(wait, () => this.arrangeTiles(this.data, stage));
+    else this.arrangeTiles(data, stage);
+  },
+
+  buildTiles(cards, round) {
+    this.clearTiles(true);
+    this.tilesRound = round;
+    this.tileStage = -1;
+    const { cx, cy } = this.geo;
+    this.tiles = cards.map((c, ci) => {
+      const t = document.createElement('div');
+      t.className = `tb-tile hidden${c.h ? '' : ' empty'}`;
+      t.style.left = cx + 'px'; t.style.top = cy + 'px';
+      t.innerHTML = `<div class="tt-inner">
+          <div class="tt-front"><b class="tt-l">${LETTERS[ci]}</b><span class="tt-h">${c.h ? esc(c.h) : '—'}</span></div>
+          <div class="tt-back"><span class="tt-n"></span><b class="tt-l2">${LETTERS[ci]}</b></div>
+        </div>
+        <span class="tt-votes"></span><span class="tt-guess av" hidden></span>`;
+      this.el.appendChild(t);
+      return t;
+    });
+    if (this.tilesReadyAt < Date.now()) this.tilesReadyAt = Date.now() + 60;
+  },
+
+  clearTiles(now) {
+    const tiles = this.tiles;
+    this.tiles = []; this.tilesRound = null; this.tileStage = -1; this.gridTop = 0;
+    if (!tiles.length) return;
+    if (now || FX.reduced()) { tiles.forEach(t => t.remove()); return; }
+    const { cx, cy } = this.geo;
+    tiles.forEach((t, i) => {
+      t.style.transitionDelay = (i * 50) + 'ms';
+      t.classList.remove('flipped', 'best');
+      Object.assign(t.style, { left:cx + 'px', top:cy + 'px' });
+      t.classList.add('hidden');
+      setTimeout(() => t.remove(), 900 + i * 50);
+    });
+  },
+
+  // Posições no centro, em fileiras
+  gridSlots(n) {
+    const { cx, cy, rx, ry } = this.geo;
+    const iw = (rx - 22) * 2 * .72, ih = (ry - 24) * 2 * .6;
+    const cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+    const rows = Math.ceil(n / cols), gap = 6;
+    const w = Math.min(104, (iw - gap * (cols - 1)) / cols);
+    const h = Math.min(w * .8, (ih - gap * (rows - 1)) / rows, 80);
+    const gy = cy + 8;
+    this.gridTop = gy - (rows * h + (rows - 1) * gap) / 2;
+    return Array.from({ length:n }, (_, i) => {
+      const r = Math.floor(i / cols), col = i % cols;
+      const inRow = r === rows - 1 ? n - cols * (rows - 1) : cols;
+      return { x: cx + (col - (inRow - 1) / 2) * (w + gap), y: gy + (r - (rows - 1) / 2) * (h + gap), w, h };
+    });
+  },
+
+  arrangeTiles(data, stage) {
+    if (!this.el || !this.tiles.length || !this.res) return;
+    const prev = this.tileStage;
+    this.tileStage = stage;
+    const cards = toArr(data.cards);
+    const me = state.myPlayerNum;
+    const { stats, bestCards, correctPos } = this.res;
+    const my = data.guesses?.[me];
+    const slots = this.gridSlots(this.tiles.length);
+    const { rx, ry, W } = this.geo;
+    const sw = W >= 700 ? 40 : 32, sh = W >= 700 ? 54 : 44; // tamanho na frente da cadeira
+    this.tiles.forEach((t, ci) => {
+      const c = cards[ci];
+      if (!c) return;
+      const k = this.order.indexOf(c.p);
+      const atSeat = stage >= 2 && k >= 0;
+      const appearing = t.classList.contains('hidden');
+      t.classList.remove('hidden');
+      t.classList.toggle('at-seat', atSeat);
+      t.classList.toggle('best', stage === 1 && bestCards.includes(ci));
+      t.classList.toggle('is-me', c.p === me);
+      t.querySelector('.tt-votes').textContent = stage === 1 && stats[ci].votes ? `⭐ ${stats[ci].votes}` : '';
+      // Seu chute de autor: certo ou errado (a partir da etapa 2)
+      let mark = '';
+      if (stage >= 2 && my && c.p !== me && c.h) mark = Number(my.authors?.['c' + ci]) === c.p ? 'ok' : 'bad';
+      t.classList.toggle('ok', mark === 'ok');
+      t.classList.toggle('bad', mark === 'bad');
+      // O número só entra na página quando é revelado
+      if (stage >= 3) t.querySelector('.tt-n').textContent = numberOf(c.p);
+      const inner = t.querySelector('.tt-inner');
+      inner.style.transitionDelay = stage >= 3 && prev === 2 ? (correctPos[ci] * 180) + 'ms' : '0ms';
+      t.classList.toggle('flipped', stage >= 3 && atSeat);
+      let x, y, w, h;
+      if (atSeat) { const s = this.pos(k, 1, rx - 60, ry - 60); x = s.x; y = s.y; w = sw; h = sh; }
+      else { ({ x, y, w, h } = slots[ci]); }
+      t.style.transitionDelay = appearing ? (ci * 70) + 'ms' : (stage === 2 && prev === 1) ? (ci * 160) + 'ms' : '0ms';
+      Object.assign(t.style, { left:x + 'px', top:y + 'px', width:w + 'px', height:h + 'px' });
+    });
+    this.markGuesses();
+    if (stage === 4 && prev === 3) this.flyChips(data);
+    this.centerKey = '';
+    if (this.data) this.updateCenter(this.data);
+  },
+
+  // Palpites: mostra na mesa o seu chute de autor e o seu voto (só na sua tela)
+  markGuesses() {
+    const show = this.tileStage === 0;
+    this.tiles.forEach((t, ci) => {
+      const g = show ? state.guessAuthors?.[ci] : null;
+      const m = t.querySelector('.tt-guess');
+      m.hidden = !g;
+      if (g) { m.textContent = initial(g); m.style.setProperty('--pc', playerColor(g)); }
+      t.classList.toggle('voted', show && state.guessVote === ci);
+    });
+  },
+
+  // Etapa 4: fichas saem do centro para quem pontuou
+  flyChips(data) {
+    if (FX.reduced()) return;
+    const rp = data.roundPoints || {};
+    const { cx, cy } = this.geo;
+    let j = 0;
+    this.order.forEach(p => {
+      const tot = rp['p' + p]?.total || 0, s = this.seats[p];
+      if (!tot || !s) return;
+      const tx = parseFloat(s.style.left), ty = parseFloat(s.style.top) - 10;
+      for (let i = 0; i < Math.min(tot, 6); i++) this.at(j++ * 90, () => {
+        if (!this.el) return;
+        const ch = document.createElement('div');
+        ch.className = 'tb-chip';
+        ch.style.left = cx + 'px'; ch.style.top = cy + 'px';
+        this.el.appendChild(ch);
+        ch.animate([
+          { transform:'translate(-50%,-50%) scale(.5)', opacity:0 },
+          { transform:'translate(-50%,-50%) scale(1.1)', opacity:1, offset:.2 },
+          { transform:`translate(calc(-50% + ${tx - cx}px), calc(-50% + ${ty - cy}px)) scale(.9)`, opacity:1 }
+        ], { duration:650, easing:'cubic-bezier(.3,.7,.3,1)' }).onfinish = () => ch.remove();
+      });
+    });
+    this.chipsUntil = Date.now() + j * 90 + 650;
   },
 
   at(ms, fn) { this.timers.push(setTimeout(fn, ms)); },
