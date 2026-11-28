@@ -7,7 +7,9 @@
 //     e ganha um ✓ quando a dica é enviada; no fim da rodada as cartas voltam para o baralho;
 //   • nos palpites as dicas ficam abertas no centro (A, B, C…), com o seu chute de autor e o seu ⭐;
 //   • na revelação: a melhor dica brilha, cada dica vai até quem escreveu, as cartas viram
-//     mostrando o número e as fichas voam para quem pontuou.
+//     mostrando o número e as fichas voam para quem pontuou;
+//   • no fim de jogo, holofote no campeão com as fichas empilhadas.
+// Com 7 ou mais jogadores a mesa fica mais compacta.
 // As ações de cada fase ficam no painel abaixo da mesa (as telas de sempre).
 // ══════════════════════════════════
 const TABLE_T = {
@@ -80,7 +82,8 @@ const Table = {
     const left = desk ? Math.round(document.getElementById('players-panel').getBoundingClientRect().right) : 0;
     const W = window.innerWidth - left;
     const avail = window.innerHeight - hudB;
-    const H = Math.round(Math.max(240, Math.min(desk ? 380 : 320, avail * (desk ? .48 : .42))));
+    const many = ids.length >= 7; // com muita gente a mesa precisa de mais altura para as cadeiras não se encostarem
+    const H = Math.round(Math.max(many ? 300 : 240, Math.min(desk ? 380 : many ? 340 : 320, avail * (desk ? .48 : many ? .5 : .42))));
     const key = `${ids.join(',')}|${W}|${H}|${left}|${hudB}|${state.myPlayerNum}`;
     if (key === this.key) return;
     this.key = key;
@@ -88,7 +91,8 @@ const Table = {
     Object.assign(this.el.style, { left:left + 'px', top:hudB + 'px', width:W + 'px', height:H + 'px' });
     document.body.style.setProperty('--table-bottom', (hudB + H) + 'px');
     // Cadeiras numa elipse em volta da mesa; a mesa fica um pouco para dentro delas
-    const srx = Math.min(W / 2 - 40, 400), sry = (H - 32 - 44) / 2;
+    this.el.classList.toggle('many', many);
+    const srx = Math.min(W / 2 - (many ? 33 : 40), 400), sry = (H - 32 - 44) / 2;
     const cx = W / 2, cy = 32 + sry;
     const tw = (srx - 22) * 2, th = (sry - 24) * 2;
     this.geo = { cx, cy, rx:srx, ry:sry, W, H };
@@ -123,7 +127,8 @@ const Table = {
         this.at(delay, () => s.classList.add('in'));
       }
       const ps = this.pos(k, 1);
-      s.style.left = Math.max(38, Math.min(W - 38, ps.x)) + 'px';
+      const edge = many ? 32 : 38;
+      s.style.left = Math.max(edge, Math.min(W - edge, ps.x)) + 'px';
       s.style.top = ps.y + 'px';
     });
     Object.entries(this.cards).forEach(([p, c]) => this.placeCard(c, +p));
@@ -143,9 +148,15 @@ const Table = {
     const scores = data.scores || {};
     const me = state.myPlayerNum;
     const top = topScore(scores);
+    const final = data.status === 'final';
+    this.el.classList.toggle('final', final);
     ids.forEach(p => {
       const s = this.seats[p];
       if (!s) return;
+      const champ = final && top > 0 && (scores['p' + p] || 0) === top;
+      if (champ && !s.classList.contains('champ')) this.crown(s, scores['p' + p] || 0);
+      if (!champ) s.querySelectorAll('.tb-stack').forEach(x => x.remove());
+      s.classList.toggle('champ', champ);
       const st = playerStatus(p, data);
       s.classList.remove('st-acting', 'st-done', 'st-idle');
       s.classList.add('st-' + st.kind);
@@ -164,6 +175,21 @@ const Table = {
       this.lastScores[p] = v;
       this.lastKind[p] = st.kind;
     });
+  },
+
+  // Fim de jogo: fichas caem uma a uma formando a pilha do campeão
+  crown(seat, score) {
+    const stack = document.createElement('span');
+    stack.className = 'tb-stack';
+    const n = Math.max(3, Math.min(10, score));
+    for (let i = 0; i < n; i++) {
+      const ch = document.createElement('i');
+      ch.style.bottom = (i * 4) + 'px';
+      ch.style.animationDelay = (300 + i * 110) + 'ms';
+      stack.appendChild(ch);
+    }
+    seat.appendChild(stack);
+    FX.replay(seat, 'fx-pop');
   },
 
   // ── Centro da mesa: o que está acontecendo agora
@@ -196,6 +222,7 @@ const Table = {
       sub = th ? `${th.min}  ⟷  ${th.max}` : '';
       // Com as dicas no centro, só o título fica, logo acima delas
       if (st === 'guessing' || stage === 1) { cls = 'compact'; main = ''; sub = ''; }
+      else if (stage >= 2) { cls = 'seated'; sub = ''; }
     }
     const c = this.el.querySelector('.tb-center');
     c.style.top = (cls === 'compact' && this.gridTop ? this.gridTop - 13 : this.geo.cy) + 'px';
@@ -459,7 +486,8 @@ const Table = {
     const my = data.guesses?.[me];
     const slots = this.gridSlots(this.tiles.length);
     const { rx, ry, W } = this.geo;
-    const sw = W >= 700 ? 40 : 32, sh = W >= 700 ? 54 : 44; // tamanho na frente da cadeira
+    const few = this.order.length < 7;
+    const sw = W >= 700 ? (few ? 40 : 34) : (few ? 32 : 25), sh = W >= 700 ? (few ? 54 : 46) : (few ? 44 : 34); // tamanho na frente da cadeira
     this.tiles.forEach((t, ci) => {
       const c = cards[ci];
       if (!c) return;
@@ -486,6 +514,7 @@ const Table = {
       else { ({ x, y, w, h } = slots[ci]); }
       t.style.transitionDelay = appearing ? (ci * 70) + 'ms' : (stage === 2 && prev === 1) ? (ci * 160) + 'ms' : '0ms';
       Object.assign(t.style, { left:x + 'px', top:y + 'px', width:w + 'px', height:h + 'px' });
+      t.classList.toggle('narrow', !atSeat && w < 50);
     });
     this.markGuesses();
     if (stage === 4 && prev === 3) this.flyChips(data);

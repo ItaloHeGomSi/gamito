@@ -176,3 +176,47 @@ body.on-table .sheet-dup { display:none; }
   box-shadow:0 2px 5px rgba(0,0,0,.5);
 }
 .tb-center.compact { width:auto !important; white-space:nowrap; }
+
+/* Centro mais curto quando as dicas estão na frente das cadeiras */
+.tb-center.seated .tb-c-main { font-size:.85rem; -webkit-line-clamp:2; }
+.tb-center.seated .tb-c-top { font-size:.55rem; }
+.table-stage.big .tb-center.seated .tb-c-main { font-size:1.15rem; }
+.tb-tile.narrow .tt-h { display:none; }
+.tb-tile.narrow .tt-l { font-size:1.05rem; }
+
+/* ══ 7 a 10 jogadores: cadeiras e cartas menores ══ */
+.table-stage.many .ds-seat { width:62px; gap:1px; }
+.table-stage.many .ds-seat .av { width:30px; height:30px; font-size:.8rem; }
+.table-stage.many .ds-name { max-width:62px; font-size:.6rem; margin-top:2px; }
+.table-stage.many .ds-chips { font-size:.52rem; padding:0 .3rem; }
+.table-stage.many .tb-card { width:22px; height:32px; }
+.table-stage.many .ds-dealer { width:16px; height:16px; line-height:16px; font-size:.52rem; right:6px; }
+.table-stage.many .tb-badge { width:15px; height:15px; line-height:15px; font-size:.55rem; }
+.table-stage.many.big .ds-seat { width:76px; }
+.table-stage.many.big .ds-seat .av { width:36px; height:36px; font-size:.9rem; }
+.table-stage.many.big .ds-name { max-width:76px; font-size:.68rem; }
+
+/* ══ Fim de jogo: holofote no campeão ══ */
+.table-stage.final .ds-seat:not(.champ) { opacity:.45; filter:grayscale(.5); }
+.ds-seat.champ { z-index:6; }
+.ds-seat.champ::before {
+  content:''; position:absolute; left:50%; top:20px; width:190px; height:190px; margin:-95px 0 0 -95px; z-index:-1; pointer-events:none;
+  border-radius:50%; background:radial-gradient(circle, rgba(255,231,170,.42) 0%, rgba(227,194,126,.16) 40%, transparent 70%);
+  animation:spotIn 1s ease both, spotPulse 2.6s 1s ease-in-out infinite;
+}
+@keyframes spotIn { from { opacity:0; transform:scale(.3); } }
+@keyframes spotPulse { 50% { opacity:.7; } }
+.ds-seat.champ .av { box-shadow:0 0 0 3px #2a1a10, 0 0 0 5px var(--gold), 0 0 24px 6px rgba(227,194,126,.75); animation:none; }
+.ds-seat.champ .ds-name { color:var(--gold-light); }
+.ds-seat.champ .ds-name::before { content:'🏆 '; }
+.ds-seat.champ .tb-badge { display:none; }
+.tb-stack { position:absolute; left:calc(50% + 24px); top:4px; width:18px; height:44px; pointer-events:none; }
+.tb-stack i {
+  position:absolute; left:0; width:18px; height:7px; border-radius:50%;
+  background:linear-gradient(#e3c27e, #c9a25a); border:1px solid #7a1f24; box-shadow:0 1px 2px rgba(0,0,0,.5);
+  animation:chipDrop .45s cubic-bezier(.3,1.4,.5,1) both;
+}
+@keyframes chipDrop { from { opacity:0; transform:translateY(-40px); } }
+.table-stage.many .tb-tile.at-seat .tt-n { font-size:.82rem; }
+.table-stage.many.big .tb-tile.at-seat .tt-n { font-size:1.1rem; }
+.table-stage.many .tb-c-main { font-size:.9rem; }
