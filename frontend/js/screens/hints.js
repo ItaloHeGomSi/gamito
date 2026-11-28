@@ -16,8 +16,8 @@ function enterHintPhase(data) {
   applyThemeToScreens();
   startHintTimer(data.hintStartTime || Date.now());
   showScreen('screen-card');
-  // Mesa de pôquer distribuindo as cartas; sem ela (animações desligadas), a carta só "chega" na tela
-  if (!DealScene.play(data)) FX.replay(document.getElementById('card-flip-wrap'), 'deal-in');
+  // A mesa distribui as cartas; sem animações, a carta só "chega" no painel
+  if (!Table.deal(data)) FX.replay(document.getElementById('card-flip-wrap'), 'deal-in');
 }
 function applyThemeToScreens() {
   const theme = state.theme, n = state.myNumber;

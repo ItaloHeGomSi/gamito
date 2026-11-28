@@ -1,0 +1,127 @@
+/* ══════════════════════════════════
+   MESA — fica na tela a partida inteira (table.js)
+   Mesmo visual da cena de distribuição: feltro, borda de madeira e filete de latão.
+   ══════════════════════════════════ */
+.table-stage {
+  position:fixed; z-index:40; overflow:hidden;
+  background:var(--bg);
+  border-bottom:1px solid rgba(201,162,90,.3);
+  box-shadow:0 12px 20px -8px rgba(0,0,0,.55);
+  animation:dsFade .4s ease;
+}
+@keyframes dsFade { from { opacity:0; } }
+
+/* Com a mesa, as telas viram o "painel de ações" logo abaixo dela */
+body.on-table .screen { padding-top:calc(var(--table-bottom, 20rem) + .9rem); justify-content:flex-start; }
+body.on-table .sheet-dup { display:none; }
+@media (max-width:999px) {
+  body.on-table .hud-players { display:none; }      /* as cadeiras da mesa já mostram os jogadores */
+  body.on-table .card-flip-wrap { width:150px; height:210px; }
+  body.on-table .card-number { font-size:4.2rem; }
+}
+
+/* Mesa */
+.ds-table {
+  position:absolute; border-radius:50%;
+  background:radial-gradient(ellipse at 50% 45%, #22603f 0%, #17402e 62%, #11321f 100%);
+  border:14px solid #4a2c17;
+  box-shadow:inset 0 0 0 3px rgba(201,162,90,.75), inset 0 0 50px rgba(0,0,0,.45), 0 0 0 3px #2a180b, 0 18px 40px rgba(0,0,0,.6);
+  animation:dsTable .55s cubic-bezier(.2,.8,.2,1.1);
+}
+@keyframes dsTable { from { transform:scale(.85); opacity:0; } }
+
+/* Centro: o que está acontecendo agora */
+.tb-center { position:absolute; transform:translate(-50%,-50%); text-align:center; pointer-events:none; z-index:1; transition:opacity .3s; }
+.tb-center.fx-swap { animation:none; }
+.tb-center.fx-swap > div { animation:fxSwap .45s ease both; }
+.tb-c-top { font-size:.6rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+.tb-c-main {
+  font-family:'Fraunces',Georgia,serif; font-weight:700; font-size:1rem; line-height:1.2; color:var(--gold-light);
+  text-shadow:0 2px 8px rgba(0,0,0,.5); margin-top:.2rem;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.tb-c-sub { font-size:.66rem; color:var(--text-muted); margin-top:.25rem; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.tb-center.spin .tb-c-main { animation:badgeWiggle .5s ease-in-out infinite; }
+.tb-center.final .tb-c-main { font-size:1.2rem; font-weight:900; }
+@media (min-width:1000px) {
+  .tb-c-main { font-size:1.3rem; }
+  .tb-c-sub { font-size:.75rem; }
+}
+.table-stage.dealing .tb-center, .table-stage.collecting .tb-center { opacity:0; }
+
+/* Baralho (aparece só enquanto distribui ou recolhe) e cartas */
+.ds-deck, .ds-card {
+  position:absolute; width:34px; height:48px; border-radius:5px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.08) 0 2px, transparent 2px 7px),
+    #7a1f24;
+  border:2px solid var(--card-bg);
+}
+.ds-deck {
+  transform:translate(-50%,-50%); box-shadow:2px 2px 0 -1px #e9e0c8, 4px 4px 0 -1px #d9cfb4, 6px 6px 10px rgba(0,0,0,.45);
+  opacity:0; transition:opacity .3s; z-index:1;
+}
+.table-stage.dealing .ds-deck, .table-stage.collecting .ds-deck { opacity:1; }
+.ds-deck.ds-deal { animation:dsDeck .18s ease; }
+@keyframes dsDeck { 50% { transform:translate(-50%,-50%) translateY(-3px) rotate(-3deg); } }
+.ds-card { box-shadow:0 4px 10px rgba(0,0,0,.45); z-index:2; }
+.tb-card { width:28px; height:40px; }
+.tb-card.my { border-color:var(--blue); }
+.ds-card.mine { z-index:3; box-shadow:0 0 0 3px var(--gold), 0 0 22px rgba(227,194,126,.8); transition:box-shadow .3s; }
+/* Dica enviada: selo ✓ na carta */
+.tb-card.sent::after {
+  content:'✓'; position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%;
+  background:var(--correct); color:#10261a; font-size:.75rem; font-weight:900; line-height:20px; text-align:center;
+  rotate:calc(var(--r, 0deg) * -1); /* o ✓ fica sempre em pé */
+  box-shadow:0 2px 6px rgba(0,0,0,.5); animation:fxPop .5s cubic-bezier(.3,1.6,.5,1);
+}
+.tb-fly { position:fixed; z-index:300; pointer-events:none; box-shadow:0 24px 64px rgba(0,0,0,.55); }
+.ds-mine-label {
+  position:absolute; transform:translate(-50%,-50%); z-index:4; pointer-events:none;
+  font-size:.66rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#13301f;
+  background:var(--gold); padding:.18rem .55rem; border-radius:99px; animation:fxPop .5s cubic-bezier(.3,1.6,.5,1);
+}
+
+/* Cadeiras */
+.ds-seat {
+  position:absolute; transform:translate(-50%,-50%) scale(0); opacity:0; z-index:3; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:2px; width:76px; text-align:center;
+  transition:transform .45s cubic-bezier(.3,1.5,.5,1), opacity .3s;
+}
+.ds-seat.in { transform:translate(-50%,-50%) scale(1); opacity:1; }
+.ds-seat.fx-pop { animation:none; }
+.ds-seat.fx-pop .av { animation:fxPop .5s cubic-bezier(.3,1.6,.5,1); }
+.tb-av-wrap { position:relative; }
+.ds-seat .av { width:38px; height:38px; font-size:.95rem; box-shadow:0 0 0 3px #2a1a10, 0 0 0 5px rgba(201,162,90,.45), 0 6px 14px rgba(0,0,0,.5); }
+.ds-seat.st-acting .av { box-shadow:0 0 0 3px #2a1a10, 0 0 0 5px var(--gold), 0 0 16px rgba(227,194,126,.6); animation:avPulse 1.4s ease-in-out infinite; }
+.ds-seat.st-done .av { box-shadow:0 0 0 3px #2a1a10, 0 0 0 5px var(--correct), 0 6px 14px rgba(0,0,0,.5); }
+.ds-seat.me .av { outline:2px dashed var(--blue); outline-offset:7px; }
+.tb-badge {
+  position:absolute; right:-7px; bottom:-5px; width:18px; height:18px; border-radius:50%; display:none;
+  font-size:.62rem; font-weight:900; line-height:18px; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.5);
+}
+.st-done .tb-badge { display:block; background:var(--correct); color:#10261a; }
+.st-done .tb-badge::before { content:'✓'; }
+.st-acting .tb-badge { display:block; background:var(--gold); color:#13301f; }
+.st-acting .tb-badge::before { content:'…'; }
+.ds-name { max-width:76px; font-size:.7rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 4px rgba(0,0,0,.8); margin-top:3px; }
+.ds-seat.me .ds-name { color:var(--blue); }
+.ds-seat.lead .ds-name::before { content:'👑 '; }
+.ds-chips { font-size:.6rem; color:var(--gold-light); background:rgba(0,0,0,.55); border:1px solid rgba(201,162,90,.4); border-radius:99px; padding:0 .4rem; white-space:nowrap; }
+.ds-chips b { font-family:'Fraunces',Georgia,serif; font-weight:900; }
+.ds-dealer {
+  position:absolute; top:-6px; right:8px; width:19px; height:19px; border-radius:50%;
+  background:#fbf7ec; color:#2a1f14; font-size:.6rem; font-weight:900; line-height:19px;
+  border:2px dashed #9b2c2c; box-shadow:0 2px 5px rgba(0,0,0,.5);
+}
+
+/* Botões no canto da mesa */
+.tb-skip, .tb-board {
+  position:absolute; z-index:5; cursor:pointer;
+  background:rgba(0,0,0,.45); border:1px solid rgba(201,162,90,.45); color:var(--text);
+  font-family:inherit; font-size:.72rem; font-weight:600; padding:.35rem .75rem; border-radius:99px;
+}
+.tb-skip { right:10px; bottom:8px; }
+.tb-board { left:10px; bottom:8px; }
+@media (min-width:1000px) { .tb-board { display:none; } }

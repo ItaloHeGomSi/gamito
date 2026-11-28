@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="frontend/css/styles.css">
   <link rel="stylesheet" href="frontend/css/match-panel.css">
   <link rel="stylesheet" href="frontend/css/animations.css">
-  <link rel="stylesheet" href="frontend/css/deal-scene.css">
+  <link rel="stylesheet" href="frontend/css/table.css">
   <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
 </head>
@@ -193,6 +193,7 @@
         </div>
       </div>
     </div>
+    <div class="sheet-dup full-w"><!-- na mesa, o tema aparece no centro -->
     <div class="label-tag" style="margin-top:.75rem">Tema da Rodada</div>
     <div class="theme-panel">
       <div class="theme-group-badge" id="theme-group-badge">Grupo —</div>
@@ -202,6 +203,7 @@
         <div class="scale-arrow"></div>
         <div class="scale-max" id="scale-max">—</div>
       </div>
+    </div>
     </div>
     <div class="timer-bar-wrap" id="timer-wrap">
       <div class="timer-top">
@@ -229,8 +231,10 @@
         Confirmar Dica ✓
       </button>
     </div>
+    <div class="sheet-dup full-w"><!-- na mesa, cada cadeira mostra quem já enviou -->
     <div class="hints-title">Quem já enviou · <span id="hints-sent-count">0/0</span></div>
     <div class="hints-panel" id="card-hints-panel"></div>
+    </div>
     <div class="full-w" style="margin-top:.75rem">
       <div id="card-host-controls" style="display:none">
         <button class="btn btn-primary" id="start-guess-btn" onclick="startGuessing()">Revelar dicas → Adivinhar</button>
@@ -384,7 +388,7 @@
 <script src="frontend/js/screens/home.js"></script>
 <script src="frontend/js/screens/lobby.js"></script>
 <script src="frontend/js/screens/theme-pick.js"></script>
-<script src="frontend/js/screens/deal-scene.js"></script>
+<script src="frontend/js/screens/table.js"></script>
 <script src="frontend/js/screens/hints.js"></script>
 <script src="frontend/js/screens/guessing.js"></script>
 <script src="frontend/js/screens/reveal.js"></script>

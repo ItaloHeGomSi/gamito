@@ -162,6 +162,8 @@ function closePlayersPanel() { document.body.classList.remove('pp-open'); }
 
 // Elemento visível que representa o jogador (painel no computador, avatar da barra no celular)
 function playerAnchor(p) {
+  const seat = document.querySelector(`#table-stage .ds-seat[data-player="${p}"] .av`);
+  if (seat) return seat; // a cadeira na mesa, quando ela está na tela
   return [...document.querySelectorAll(`[data-player="${p}"]`)].find(el => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.right > 0 && r.left < window.innerWidth;
