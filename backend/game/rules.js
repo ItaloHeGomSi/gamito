@@ -2,10 +2,11 @@
 // REGRAS DO JOGO
 // Funções puras: recebem dados e devolvem resultados, sem tocar na tela nem no Firebase.
 // ══════════════════════════════════
-// Meta de pontos: cada tópico vale no máximo 1 por rodada, então a meta não depende de quantos jogam
-// (com 2 jogadores há menos tópicos, então a meta é menor)
+// Meta de pontos depende de quantos jogam (mais gente = mais dicas para acertar por rodada):
+// 2 → 8 · 3 → 10 · e +3 por jogador a mais (10 jogadores → 31). Assim a partida dura ~4–5 rodadas.
 function targetFor(n) {
-  return (n || 0) <= 2 ? 12 : 15;
+  n = Math.max(2, Math.min(10, n || 0));
+  return n <= 2 ? 8 : 10 + 3 * (n - 3);
 }
 // Meta da partida: fixada quando o host inicia; no lobby acompanha quem está na sala
 function matchTarget(data) {
@@ -77,9 +78,8 @@ function buildCards(roundPlayers, hints) {
 
 // ══════════════════════════════════
 // PONTUAÇÃO
-// Cada tópico vale no máximo 1 ponto por rodada:
-// Quem adivinha: +1 posições (acertou pelo menos metade) · +1 autores (acertou pelo menos metade)
-// Quem deu a dica: +1 melhor dica (mais votada) · +1 clareza (maioria acertou a posição) · +1 disfarce (ninguém descobriu)
+// Quem adivinha: +1 por posição certa · +1 por autor certo (em cada dica dos outros)
+// Quem deu a dica (máximo 1 por tópico): +1 melhor dica (mais votada) · +1 clareza (maioria acertou a posição) · +1 disfarce (ninguém descobriu)
 //                  −1 dica menos votada (só se for a única com menos votos)
 // Com só 2 jogadores o autor é óbvio: não há ponto de autor nem de disfarce
 // playerNumbers[p - 1] é o número secreto do jogador p
@@ -103,18 +103,18 @@ function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
     const order = toArr(g.order).map(Number);
     const authors = g.authors || {};
     const v = g.vote;
-    let seen = 0, posOk = 0, authOk = 0;
+    let posOk = 0, authOk = 0;
     if (v !== undefined && v !== null && cards[v] && cards[v].p !== G && cards[v].h) stats[v].votes++;
     order.forEach((ci, pos) => {
       const c = cards[ci];
       if (!c || c.p === G || !c.h) return;
       const s = stats[ci];
-      s.voters++; seen++;
+      s.voters++;
       if (pos === correctPos[ci]) { posOk++; s.posHits++; }
       if (!duo && Number(authors['c' + ci]) === c.p) { authOk++; s.authHits++; }
     });
-    if (seen && posOk * 2 >= seen) pts[G].pos = 1;
-    if (seen && !duo && authOk * 2 >= seen) pts[G].auth = 1;
+    pts[G].pos = posOk;
+    pts[G].auth = authOk;
   });
 
   cards.forEach((c, ci) => {

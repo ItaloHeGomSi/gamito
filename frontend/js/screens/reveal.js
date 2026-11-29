@@ -125,13 +125,13 @@ function renderReveal(data) {
     const CATS = duo ? [
       ['best', 'Dica mais votada'],
       ['worst','Dica menos votada'],
-      ['pos',  'Acertou a posição'],
+      ['pos',  'Posição acertada'],
       ['clear','Dica clara (acertaram a posição)'],
     ] : [
       ['best', 'Dica mais votada'],
       ['worst','Dica menos votada'],
-      ['auth', 'Acertou metade dos autores'],
-      ['pos',  'Acertou metade das posições'],
+      ['auth', 'Autores acertados (+1 cada)'],
+      ['pos',  'Posições acertadas (+1 cada)'],
       ['clear','Dica clara (maioria acertou a posição)'],
       ['disg', 'Disfarce (ninguém descobriu o autor)'],
     ];
