@@ -21,7 +21,7 @@ function playerStatus(p, data) {
   if (status === 'reveal') {
     if ((data.revealStage || 1) < 4) return { kind:'idle', text:'vendo o resultado' };
     const t = data.roundPoints?.['p' + p]?.total || 0;
-    return { kind: t > 0 ? 'done' : 'idle', text: t > 0 ? `+${t} nesta rodada` : 'sem pontos nesta rodada' };
+    return { kind: t > 0 ? 'done' : 'idle', text: t ? `${signed(t)} nesta rodada` : 'sem pontos nesta rodada' };
   }
   if (status === 'final') return { kind:'idle', text:'' };
   return { kind:'idle', text:'' };

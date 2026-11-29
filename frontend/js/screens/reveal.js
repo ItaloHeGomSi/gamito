@@ -29,7 +29,7 @@ function renderReveal(data) {
   const my = guesses[me];
   const myAuthors = my?.authors || {};
   const myOrder = my ? toArr(my.order).map(Number) : [];
-  const { stats, correctOrder, bestCards, maxVotes, duo } = scoreRound(cards, guesses, state.roundPlayers, state.playerNumbers);
+  const { stats, correctOrder, bestCards, maxVotes, worstCard, duo } = scoreRound(cards, guesses, state.roundPlayers, state.playerNumbers);
 
   document.getElementById('reveal-stepper').innerHTML = REVEAL_STEPS.map((t, i) =>
     `<span class="step ${i+1 === stage ? 'on' : i+1 < stage ? 'done' : ''}">${t}</span>`).join('');
@@ -61,6 +61,7 @@ function renderReveal(data) {
         </div>`;
       }).join('') + `<div class="best-note" style="margin:.4rem 0 1rem">${bestCards.length > 1 ? 'Empate! Cada autor' : 'O autor'} ganha <strong style="color:var(--gold)">+1 ponto</strong> — quem escreveu é revelado na próxima etapa.</div>`;
     }
+    if (worstCard !== null) html += `<div class="best-note worst-note">👎 A dica <strong>${LETTERS[worstCard]}</strong> foi a menos votada: o autor <strong style="color:var(--wrong)">perde 1 ponto</strong>.</div>`;
     // Contagem de votos de todas as cartas
     html += `<div class="section-tag">Votos</div><div class="rv-meta" style="justify-content:center">` +
       cards.map((c, ci) => c.h ? `<span class="chip${bestCards.includes(ci)?' gold':''}${myVote===ci?' ok':''}">${LETTERS[ci]} · ${stats[ci].votes}${myVote===ci?' (seu voto)':''}</span>` : '').join('') + '</div>';
@@ -83,6 +84,7 @@ function renderReveal(data) {
         if (s.authHits === 0) meta.push('<span class="chip gold">🕵️ Ninguém descobriu!</span>');
       }
       if (bestCards.includes(ci)) meta.unshift('<span class="chip gold">⭐ Melhor dica · +1</span>');
+      if (ci === worstCard) meta.unshift('<span class="chip bad">👎 Menos votada · −1</span>');
       return `<div class="rv-card ${cls}" style="animation-delay:${ci*0.1}s">
         <div class="rv-head"><div class="gc-letter">${LETTERS[ci]}</div>${hintHtml(c)}</div>
         <div class="rv-author">✍️ <strong>${esc(playerLabel(c.p))}</strong>${mine?' (Você)':''}</div>
@@ -122,12 +124,14 @@ function renderReveal(data) {
     const rpts = data.roundPoints || {};
     const CATS = duo ? [
       ['best', 'Dica mais votada'],
-      ['pos',  'Adivinhar o número'],
+      ['worst','Dica menos votada'],
+      ['pos',  'Acertou a posição'],
       ['clear','Dica clara (acertaram a posição)'],
     ] : [
       ['best', 'Dica mais votada'],
-      ['auth', 'Adivinhar quem escreveu'],
-      ['pos',  'Adivinhar o número'],
+      ['worst','Dica menos votada'],
+      ['auth', 'Acertou metade dos autores'],
+      ['pos',  'Acertou metade das posições'],
       ['clear','Dica clara (maioria acertou a posição)'],
       ['disg', 'Disfarce (ninguém descobriu o autor)'],
     ];
@@ -136,10 +140,11 @@ function renderReveal(data) {
       const x = rpts['p' + p] || {};
       const items = CATS.map(([k, label]) => {
         const v = x[k] || 0;
-        return `<div class="pt-item ${v > 0 ? 'gain' : 'zero'}"><span>${label}</span><span class="v">${v > 0 ? '+' + v : '0'}</span></div>`;
+        if (k === 'worst' && !v) return '';   // só aparece para quem perdeu
+        return `<div class="pt-item ${v > 0 ? 'gain' : v < 0 ? 'loss' : 'zero'}"><span>${label}</span><span class="v">${signed(v)}</span></div>`;
       }).join('');
       return `<div class="pt-card${p===me?' me':''}">
-        <div class="pt-head"><span class="pt-name">${esc(playerLabel(p))}${p===me?' (Você)':''}</span><span class="pt-total">+${x.total || 0}</span></div>
+        <div class="pt-head"><span class="pt-name">${esc(playerLabel(p))}${p===me?' (Você)':''}</span><span class="pt-total${(x.total || 0) < 0 ? ' neg' : ''}">${signed(x.total || 0)}</span></div>
         ${items}
       </div>`;
     }).join('');
@@ -147,8 +152,8 @@ function renderReveal(data) {
     renderScoreboard(document.getElementById('scoreboard'), data, true);
     // Totais da rodada contam de 0 até o valor
     if (newStage) document.querySelectorAll('#round-breakdown .pt-total').forEach((el, i) => {
-      const n = Number(el.textContent.replace('+', '')) || 0;
-      FX.countUp(el, 0, n, { duration:800, delay:300 + i * 150, prefix:'+' });
+      const n = Number(el.textContent.replace('+', '').replace('−', '-')) || 0;
+      if (n > 0) FX.countUp(el, 0, n, { duration:800, delay:300 + i * 150, prefix:'+' });
     });
   }
 
@@ -176,7 +181,7 @@ function renderScoreboard(el, data, showDelta) {
     return `<div class="sb-row${r.p===me?' me':''}${lead?' lead':''}">
       <div class="sb-rank">${lead ? '👑' : (i+1) + 'º'}</div>
       <div class="sb-name">${esc(playerLabel(r.p))}${r.p===me?' <span style="color:var(--blue);font-size:.72rem">(Você)</span>':''}</div>
-      ${showDelta ? `<div class="sb-delta">+${r.d}</div>` : ''}
+      ${showDelta ? `<div class="sb-delta${r.d < 0 ? ' neg' : ''}">${signed(r.d)}</div>` : ''}
       <div class="sb-score">${r.s}</div>
     </div>`;
   }).join('');

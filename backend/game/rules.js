@@ -2,13 +2,11 @@
 // REGRAS DO JOGO
 // Funções puras: recebem dados e devolvem resultados, sem tocar na tela nem no Firebase.
 // ══════════════════════════════════
-// Meta de pontos depende de quantos jogam (mais gente = mais pontos por rodada):
-// 2 → 8 · 3 → 10 · e +3 por jogador a mais (10 jogadores → 31). Assim a partida dura ~4–5 rodadas.
+// Meta de pontos: cada tópico vale no máximo 1 por rodada, então a meta não depende de quantos jogam
+// (com 2 jogadores há menos tópicos, então a meta é menor)
 function targetFor(n) {
-  n = Math.max(2, Math.min(MAX_PLAYERS_RULE, n || 0));
-  return n <= 2 ? 8 : 10 + 3 * (n - 3);
+  return (n || 0) <= 2 ? 12 : 15;
 }
-const MAX_PLAYERS_RULE = 10;
 // Meta da partida: fixada quando o host inicia; no lobby acompanha quem está na sala
 function matchTarget(data) {
   if (data && data.status && data.status !== 'lobby' && data.targetScore) return data.targetScore;
@@ -79,14 +77,16 @@ function buildCards(roundPlayers, hints) {
 
 // ══════════════════════════════════
 // PONTUAÇÃO
-// Quem adivinha: +1 posição certa, +1 autor certo (por dica dos outros)
+// Cada tópico vale no máximo 1 ponto por rodada:
+// Quem adivinha: +1 posições (acertou pelo menos metade) · +1 autores (acertou pelo menos metade)
 // Quem deu a dica: +1 melhor dica (mais votada) · +1 clareza (maioria acertou a posição) · +1 disfarce (ninguém descobriu)
+//                  −1 dica menos votada (só se for a única com menos votos)
 // Com só 2 jogadores o autor é óbvio: não há ponto de autor nem de disfarce
 // playerNumbers[p - 1] é o número secreto do jogador p
 // ══════════════════════════════════
 function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
   const numberOf = p => playerNumbers[p - 1];
-  const zero = () => ({ pos:0, auth:0, clear:0, disg:0, best:0, total:0 });
+  const zero = () => ({ pos:0, auth:0, clear:0, disg:0, best:0, worst:0, total:0 });
   const correctOrder = cards.map((_, i) => i).sort((a, b) => numberOf(cards[b].p) - numberOf(cards[a].p));
   const correctPos = {};
   correctOrder.forEach((ci, pos) => correctPos[ci] = pos);
@@ -103,15 +103,18 @@ function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
     const order = toArr(g.order).map(Number);
     const authors = g.authors || {};
     const v = g.vote;
+    let seen = 0, posOk = 0, authOk = 0;
     if (v !== undefined && v !== null && cards[v] && cards[v].p !== G && cards[v].h) stats[v].votes++;
     order.forEach((ci, pos) => {
       const c = cards[ci];
       if (!c || c.p === G || !c.h) return;
       const s = stats[ci];
-      s.voters++;
-      if (pos === correctPos[ci]) { pts[G].pos++; s.posHits++; }
-      if (!duo && Number(authors['c' + ci]) === c.p) { pts[G].auth++; s.authHits++; }
+      s.voters++; seen++;
+      if (pos === correctPos[ci]) { posOk++; s.posHits++; }
+      if (!duo && Number(authors['c' + ci]) === c.p) { authOk++; s.authHits++; }
     });
+    if (seen && posOk * 2 >= seen) pts[G].pos = 1;
+    if (seen && !duo && authOk * 2 >= seen) pts[G].auth = 1;
   });
 
   cards.forEach((c, ci) => {
@@ -124,8 +127,14 @@ function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
   const maxVotes = Math.max(0, ...stats.map(s => s.votes));
   const bestCards = maxVotes > 0 ? cards.map((_, i) => i).filter(i => stats[i].votes === maxVotes) : [];
   bestCards.forEach(ci => pts[cards[ci].p].best = 1);
-  Object.values(pts).forEach(x => x.total = x.pos + x.auth + x.clear + x.disg + x.best);
-  return { pts, stats, correctOrder, correctPos, bestCards, maxVotes, duo };
+  // Menos votada: só perde 1 se for a única com menos votos (empate ninguém perde)
+  const withHint = cards.map((_, i) => i).filter(i => cards[i].h);
+  const minVotes = Math.min(...withHint.map(i => stats[i].votes));
+  const lows = withHint.filter(i => stats[i].votes === minVotes);
+  const worstCard = withHint.length >= 2 && lows.length === 1 && !bestCards.includes(lows[0]) ? lows[0] : null;
+  if (worstCard !== null) pts[cards[worstCard].p].worst = -1;
+  Object.values(pts).forEach(x => x.total = x.pos + x.auth + x.clear + x.disg + x.best + x.worst);
+  return { pts, stats, correctOrder, correctPos, bestCards, maxVotes, worstCard, duo };
 }
 
 // Soma os pontos da rodada ao placar geral

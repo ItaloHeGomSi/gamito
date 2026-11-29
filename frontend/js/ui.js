@@ -45,6 +45,10 @@ function initial(num) {
 function numberOf(playerNum) {
   return state.playerNumbers[playerNum - 1];
 }
+// Mostra pontos com sinal: +2, −1, 0
+function signed(n) {
+  return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
+}
 function updateRoundPills() {
   document.querySelectorAll('[data-round-pill]').forEach(el => el.textContent = `Rodada ${state.round} · meta ${state.target} pts`);
 }
