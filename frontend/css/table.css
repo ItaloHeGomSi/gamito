@@ -220,3 +220,47 @@ body.on-table .sheet-dup { display:none; }
 .table-stage.many .tb-tile.at-seat .tt-n { font-size:.82rem; }
 .table-stage.many.big .tb-tile.at-seat .tt-n { font-size:1.1rem; }
 .table-stage.many .tb-c-main { font-size:.9rem; }
+
+/* ══ Tela larga: ações na coluna da esquerda, mesa grande à direita ══ */
+body.on-table.table-wide .screen {
+  width:var(--sheet-w); padding:calc(var(--table-top, 5rem) + 1rem) 1.1rem 2rem;
+  justify-content:flex-start;
+}
+body.table-wide .hud { left:0; }
+body.table-wide .table-stage { border-bottom:none; border-left:1px solid rgba(201,162,90,.3); box-shadow:-12px 0 20px -8px rgba(0,0,0,.5); }
+/* O placar completo vira gaveta (as cadeiras já mostram os pontos) */
+body.table-wide .players-panel {
+  left:auto; right:0; width:min(320px, 86vw); border-right:none; border-left:2px solid var(--gold);
+  transform:translateX(105%); visibility:hidden; box-shadow:-10px 0 30px rgba(0,0,0,.45);
+}
+body.table-wide.pp-open .players-panel { transform:none; visibility:visible; }
+body.table-wide .pp-close, body.table-wide .pp-backdrop { display:block; }
+body.table-wide .tb-board { display:inline-block; }
+body.table-wide .hud-players { display:none; }
+
+/* Mesa grande: cadeiras, cartas e dicas maiores */
+.table-stage.wide .ds-table { border-width:18px; }
+.table-stage.wide .ds-seat { width:96px; }
+.table-stage.wide .ds-seat .av { width:48px; height:48px; font-size:1.15rem; }
+.table-stage.wide .ds-name { max-width:96px; font-size:.82rem; }
+.table-stage.wide .ds-chips { font-size:.7rem; padding:.05rem .5rem; }
+.table-stage.wide .ds-dealer { width:22px; height:22px; line-height:22px; font-size:.68rem; }
+.table-stage.wide .tb-badge { width:20px; height:20px; line-height:20px; font-size:.7rem; }
+.table-stage.wide .tb-card { width:36px; height:52px; }
+.table-stage.wide .ds-deck { width:40px; height:56px; }
+.table-stage.wide .tb-c-top { font-size:.72rem; }
+.table-stage.wide .tb-c-main { font-size:1.6rem; }
+.table-stage.wide .tb-c-sub { font-size:.85rem; }
+.table-stage.wide .tb-center.seated .tb-c-main { font-size:1.3rem; }
+.table-stage.wide .tt-l { font-size:1.3rem; }
+.table-stage.wide .tt-h { font-size:.74rem; -webkit-line-clamp:4; }
+.table-stage.wide .tt-n { font-size:1.6rem; }
+.table-stage.wide .tt-l2 { font-size:.65rem; }
+.table-stage.wide .tt-votes { font-size:.7rem; }
+.table-stage.wide .tt-guess.av { width:24px; height:24px; font-size:.7rem; }
+.table-stage.wide .tb-chip { width:20px; height:20px; }
+.table-stage.wide.many .ds-seat { width:80px; }
+.table-stage.wide.many .ds-seat .av { width:40px; height:40px; font-size:1rem; }
+.table-stage.wide.many .ds-name { max-width:80px; font-size:.72rem; }
+.table-stage.wide.many .tb-card { width:30px; height:42px; }
+.table-stage.wide.many .tt-n { font-size:1.25rem; }

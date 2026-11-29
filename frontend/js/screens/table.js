@@ -11,6 +11,8 @@
 //   • no fim de jogo, holofote no campeão com as fichas empilhadas.
 // Com 7 ou mais jogadores a mesa fica mais compacta.
 // As ações de cada fase ficam no painel abaixo da mesa (as telas de sempre).
+// Em tela larga (computador, notebook, tablet deitado) as ações vão para a coluna da esquerda
+// e a mesa ocupa todo o resto da tela; o placar completo abre pelo botão "Placar".
 // ══════════════════════════════════
 const TABLE_T = {
   seatPop:110,   // intervalo entre cada jogador sentando (1ª rodada)
@@ -55,7 +57,7 @@ const Table = {
     Object.assign(this, { el:null, geo:null, key:'', order:[], seats:{}, cards:{}, dealing:false, dealtRound:null,
                           popUntil:0, data:null, lastScores:{}, lastKind:{}, centerKey:'',
                           tiles:[], tilesRound:null, tileStage:-1, tilesReadyAt:0, chipsUntil:0, res:null, gridTop:0 });
-    document.body.classList.remove('on-table');
+    document.body.classList.remove('on-table', 'table-wide');
     const real = document.getElementById('card-flip-wrap');
     if (real) real.style.visibility = '';
   },
@@ -75,27 +77,46 @@ const Table = {
     this.updateSeats(data, ids);
   },
 
-  // ── Geometria: faixa abaixo da barra de jogo (e ao lado do painel, no computador)
+  // ── Geometria
+  //   tela larga: mesa à direita ocupando toda a altura, ações numa coluna à esquerda;
+  //   celular / tela em pé: faixa abaixo da barra de jogo (e ao lado do painel de jogadores, se ele estiver fixo)
   layout(ids, popIn) {
-    const desk = window.innerWidth >= 1000;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const wide = vw >= 820 && vw >= vh * 1.2;
+    document.body.classList.toggle('table-wide', wide);
+    const desk = !wide && vw >= 1000;
     const hudB = Math.round(document.getElementById('hud').getBoundingClientRect().bottom);
-    const left = desk ? Math.round(document.getElementById('players-panel').getBoundingClientRect().right) : 0;
-    const W = window.innerWidth - left;
-    const avail = window.innerHeight - hudB;
+    const avail = vh - hudB;
     const many = ids.length >= 7; // com muita gente a mesa precisa de mais altura para as cadeiras não se encostarem
-    const H = Math.round(Math.max(many ? 300 : 240, Math.min(desk ? 380 : many ? 340 : 320, avail * (desk ? .48 : many ? .5 : .42))));
-    const key = `${ids.join(',')}|${W}|${H}|${left}|${hudB}|${state.myPlayerNum}`;
+    let left, W, H;
+    if (wide) {
+      const sheetW = Math.round(Math.max(340, Math.min(460, vw * .34)));
+      document.body.style.setProperty('--sheet-w', sheetW + 'px');
+      left = sheetW; W = vw - left; H = avail;
+    } else {
+      left = desk ? Math.round(document.getElementById('players-panel').getBoundingClientRect().right) : 0;
+      W = vw - left;
+      H = Math.round(Math.max(many ? 300 : 240, Math.min(desk ? 380 : many ? 340 : 320, avail * (desk ? .48 : many ? .5 : .42))));
+    }
+    const key = `${ids.join(',')}|${W}|${H}|${left}|${hudB}|${state.myPlayerNum}|${wide}`;
     if (key === this.key) return;
     this.key = key;
 
     Object.assign(this.el.style, { left:left + 'px', top:hudB + 'px', width:W + 'px', height:H + 'px' });
     document.body.style.setProperty('--table-bottom', (hudB + H) + 'px');
-    // Cadeiras numa elipse em volta da mesa; a mesa fica um pouco para dentro delas
+    document.body.style.setProperty('--table-top', hudB + 'px');
     this.el.classList.toggle('many', many);
-    const srx = Math.min(W / 2 - (many ? 33 : 40), 400), sry = (H - 32 - 44) / 2;
-    const cx = W / 2, cy = 32 + sry;
+    this.el.classList.toggle('wide', wide);
+    // Cadeiras numa elipse em volta da mesa; a mesa fica um pouco para dentro delas
+    const seatH = wide ? 52 : 44;
+    let srx = Math.min(W / 2 - (many ? 33 : wide ? 52 : 40), wide ? 620 : 400);
+    let sry = (H - 32 - seatH) / 2;
+    if (wide) sry = Math.min(sry, srx * .78);   // não deixa a mesa virar um círculo alto demais
+    const cx = W / 2, cy = wide ? Math.round((H - seatH + 32) / 2) : 32 + sry;
     const tw = (srx - 22) * 2, th = (sry - 24) * 2;
-    this.geo = { cx, cy, rx:srx, ry:sry, W, H };
+    this.geo = { cx, cy, rx:srx, ry:sry, W, H, wide,
+                 cardIn: wide ? [74, 68] : [56, 48],    // carta virada: quanto entra da cadeira para a mesa
+                 tileIn: wide ? [84, 84] : [60, 60] };  // dica revelada na frente da cadeira
     Object.assign(this.el.querySelector('.ds-table').style, { left:(cx - tw / 2) + 'px', top:(cy - th / 2) + 'px', width:tw + 'px', height:th + 'px' });
     const center = this.el.querySelector('.tb-center');
     Object.assign(center.style, { left:cx + 'px', top:cy + 'px', width:Math.round(tw * .44) + 'px' });
@@ -132,7 +153,7 @@ const Table = {
       s.style.top = ps.y + 'px';
     });
     Object.entries(this.cards).forEach(([p, c]) => this.placeCard(c, +p));
-    this.el.classList.toggle('big', W >= 700);
+    this.el.classList.toggle('big', W >= 700 || wide);
     if (this.tiles.length && this.data) this.arrangeTiles(this.data, this.tileStage);
   },
 
@@ -272,7 +293,7 @@ const Table = {
     if (k < 0) { c.remove(); delete this.cards[p]; return; }
     // A carta fica na mesa, entre a cadeira e o centro
     const { rx, ry } = this.geo;
-    const land = this.pos(k, 1, rx - 56, ry - 48);
+    const land = this.pos(k, 1, rx - this.geo.cardIn[0], ry - this.geo.cardIn[1]);
     const rot = ((p * 37) % 24 - 12) + (land.a * 180 / Math.PI - 90);
     c.style.left = land.x + 'px';
     c.style.top = land.y + 'px';
@@ -465,8 +486,9 @@ const Table = {
     const iw = (rx - 22) * 2 * .72, ih = (ry - 24) * 2 * .6;
     const cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
     const rows = Math.ceil(n / cols), gap = 6;
-    const w = Math.min(104, (iw - gap * (cols - 1)) / cols);
-    const h = Math.min(w * .8, (ih - gap * (rows - 1)) / rows, 80);
+    const big = this.geo.wide;
+    const w = Math.min(big ? 150 : 104, (iw - gap * (cols - 1)) / cols);
+    const h = Math.min(w * .8, (ih - gap * (rows - 1)) / rows, big ? 112 : 80);
     const gy = cy + 8;
     this.gridTop = gy - (rows * h + (rows - 1) * gap) / 2;
     return Array.from({ length:n }, (_, i) => {
@@ -487,7 +509,9 @@ const Table = {
     const slots = this.gridSlots(this.tiles.length);
     const { rx, ry, W } = this.geo;
     const few = this.order.length < 7;
-    const sw = W >= 700 ? (few ? 40 : 34) : (few ? 32 : 25), sh = W >= 700 ? (few ? 54 : 46) : (few ? 44 : 34); // tamanho na frente da cadeira
+    const wide = this.geo.wide;
+    const sw = wide ? (few ? 50 : 40) : W >= 700 ? (few ? 40 : 34) : (few ? 32 : 25);   // tamanho na frente da cadeira
+    const sh = wide ? (few ? 68 : 54) : W >= 700 ? (few ? 54 : 46) : (few ? 44 : 34);
     this.tiles.forEach((t, ci) => {
       const c = cards[ci];
       if (!c) return;
@@ -510,7 +534,7 @@ const Table = {
       inner.style.transitionDelay = stage >= 3 && prev === 2 ? (correctPos[ci] * 180) + 'ms' : '0ms';
       t.classList.toggle('flipped', stage >= 3 && atSeat);
       let x, y, w, h;
-      if (atSeat) { const s = this.pos(k, 1, rx - 60, ry - 60); x = s.x; y = s.y; w = sw; h = sh; }
+      if (atSeat) { const s = this.pos(k, 1, rx - this.geo.tileIn[0], ry - this.geo.tileIn[1]); x = s.x; y = s.y; w = sw; h = sh; }
       else { ({ x, y, w, h } = slots[ci]); }
       t.style.transitionDelay = appearing ? (ci * 70) + 'ms' : (stage === 2 && prev === 1) ? (ci * 160) + 'ms' : '0ms';
       Object.assign(t.style, { left:x + 'px', top:y + 'px', width:w + 'px', height:h + 'px' });
