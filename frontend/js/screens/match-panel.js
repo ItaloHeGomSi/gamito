@@ -80,7 +80,8 @@ function renderMatchPanel(data) {
 
   // ── Barra: rodada + fases
   const phaseIdx = PHASES.findIndex(x => x.key === data.status);
-  document.getElementById('hud-round').textContent = data.status === 'final' ? 'Final' : `Rodada ${data.round || 1}`;
+  document.getElementById('hud-round').innerHTML = (data.status === 'final' ? 'Final' : `Rodada ${data.round || 1}`) +
+    `<span class="hud-goal" title="Meta de pontos para vencer">🎯 Meta ${state.target}</span>`;
   document.getElementById('hud-phases').innerHTML = PHASES.map((ph, i) => {
     const cls = data.status === 'final' || i < phaseIdx ? 'done' : i === phaseIdx ? 'on' : '';
     return `<span class="hud-step ${cls}">${ph.label}</span>`;

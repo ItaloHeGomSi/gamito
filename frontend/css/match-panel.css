@@ -131,3 +131,10 @@ body.in-match .round-pill { display:none; }
   background:rgba(0,0,0,.2); border:1px solid var(--border); color:var(--text-muted); font-family:inherit; font-size:.72rem; text-align:left;
 }
 .anim-toggle:hover { border-color:rgba(201,162,90,.5); color:var(--text); }
+
+/* Meta de pontos ao lado da rodada */
+.hud-goal {
+  margin-left:.45rem; padding:.1rem .45rem; border-radius:99px; vertical-align:2px;
+  font-family:'DM Sans',system-ui,sans-serif; font-size:.68rem; font-weight:700; letter-spacing:.02em;
+  color:var(--gold); background:rgba(201,162,90,.14); border:1px solid rgba(201,162,90,.35);
+}
