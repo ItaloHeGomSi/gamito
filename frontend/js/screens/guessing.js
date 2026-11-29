@@ -18,6 +18,9 @@ function enterGuessing(data) {
   state.cards = toArr(data.cards);
   state.guessOrder = state.cards.map((_, i) => i);
   state.guessAuthors = {};
+  // Com 2 jogadores só existe uma dica dos outros: o autor já vem marcado (e não vale ponto)
+  const others = state.roundPlayers.filter(p => p !== state.myPlayerNum);
+  if (others.length === 1) state.cards.forEach((c, ci) => { if (c.p !== state.myPlayerNum && c.h) state.guessAuthors[ci] = others[0]; });
   state.guessVote = null;
   state.guessSent = false;
   state.guessDirty = false;
@@ -66,6 +69,7 @@ function renderAuthorCards() {
     let bottom;
     if (mine) bottom = '<span class="gc-mine">✍️ Esta é a sua dica</span>';
     else if (!c.h) bottom = '<span class="gc-note">Sem dica — não vale ponto</span>';
+    else if (others.length === 1) bottom = `<span class="gc-note">Só pode ser <strong>${esc(playerLabel(others[0]))}</strong> — com 2 jogadores o autor não vale ponto</span>`;
     else bottom = `<select class="gc-author${sel?' filled':''}">
         <option value="">Quem escreveu?</option>
         ${others.map(p => `<option value="${p}"${sel===p?' selected':''}>${esc(playerLabel(p))}</option>`).join('')}

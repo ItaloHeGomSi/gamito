@@ -3,7 +3,7 @@
 // ══════════════════════════════════
 function updateLobbyUI(data) {
   const joined = playerList(data.players);
-  document.getElementById('lobby-subtitle').textContent = `Primeiro a ${TARGET_SCORE} pontos vence · ${joined.length} jogador${joined.length!==1?'es':''} na sala`;
+  document.getElementById('lobby-subtitle').textContent = `Primeiro a ${state.target} pontos vence · ${joined.length} jogador${joined.length!==1?'es':''} na sala`;
   const grid = document.getElementById('lobby-players-grid');
   grid.innerHTML = '';
   joined.forEach(i => {

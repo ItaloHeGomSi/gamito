@@ -108,12 +108,12 @@ function renderMatchPanel(data) {
     (data.status === 'playing' || data.status === 'guessing') ? `${doneCount}/${doneCount + actingCount}` : `${rows.length}`;
 
   // ── Painel de jogadores
-  document.getElementById('pp-meta').textContent = `Meta: ${TARGET_SCORE} pontos · ${rows.length} jogador${rows.length !== 1 ? 'es' : ''}`;
+  document.getElementById('pp-meta').textContent = `Meta: ${state.target} pontos · ${rows.length} jogador${rows.length !== 1 ? 'es' : ''}`;
   const list = document.getElementById('pp-list');
   FX.flip(list, () => {
     list.innerHTML = rows.map((r, i) => {
       const lead = top > 0 && r.s === top;
-      const pct = Math.min(100, Math.round(r.s / TARGET_SCORE * 100));
+      const pct = Math.min(100, Math.round(r.s / state.target * 100));
       return `<div class="pp-row st-${r.st.kind}${r.p===me?' me':''}${lead?' lead':''}" data-key="${r.p}" data-player="${r.p}">
         <div class="pp-rank">${i + 1}º</div>
         <span class="av" style="--pc:${playerColor(r.p)}">${esc(initial(r.p))}</span>

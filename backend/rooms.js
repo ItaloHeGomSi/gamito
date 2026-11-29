@@ -24,7 +24,7 @@ const Rooms = {
 
   // ── Entrar e sair
   async create(code, hostName) {
-    await this.ref(code).set({ numPlayers:0, status:'lobby', round:1, targetScore:TARGET_SCORE, createdAt:Date.now() });
+    await this.ref(code).set({ numPlayers:0, status:'lobby', round:1, createdAt:Date.now() });
     const playerRef = this.ref(code, 'players/1');
     await playerRef.set({ joinedAt:Date.now(), name:hostName });
     playerRef.onDisconnect().remove();
@@ -63,7 +63,7 @@ const Rooms = {
     const scores = {};
     roundPlayers.forEach(p => scores['p' + p] = 0);
     return this.ref(code).update({
-      status:'theme-pick', round:1, targetScore:TARGET_SCORE, matchSeed: Date.now() % 1000000000,
+      status:'theme-pick', round:1, targetScore:targetFor(roundPlayers.length), matchSeed: Date.now() % 1000000000,
       roundPlayers, numPlayers: roundPlayers.length, scores, roundPoints:null
     });
   },
@@ -111,7 +111,7 @@ const Rooms = {
       return;
     }
     // Alguém chegou à meta? Fim de jogo
-    if (topScore(d.scores) >= TARGET_SCORE) {
+    if (topScore(d.scores) >= matchTarget(d)) {
       await this.ref(code).update({ status: 'final' });
       return;
     }

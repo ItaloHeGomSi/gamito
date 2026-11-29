@@ -2,7 +2,18 @@
 // REGRAS DO JOGO
 // Funções puras: recebem dados e devolvem resultados, sem tocar na tela nem no Firebase.
 // ══════════════════════════════════
-const TARGET_SCORE = 10;   // vence quem chegar primeiro a 10 pontos
+// Meta de pontos depende de quantos jogam (mais gente = mais pontos por rodada):
+// 2 → 8 · 3 → 10 · e +3 por jogador a mais (10 jogadores → 31). Assim a partida dura ~4–5 rodadas.
+function targetFor(n) {
+  n = Math.max(2, Math.min(MAX_PLAYERS_RULE, n || 0));
+  return n <= 2 ? 8 : 10 + 3 * (n - 3);
+}
+const MAX_PLAYERS_RULE = 10;
+// Meta da partida: fixada quando o host inicia; no lobby acompanha quem está na sala
+function matchTarget(data) {
+  if (data && data.status && data.status !== 'lobby' && data.targetScore) return data.targetScore;
+  return targetFor(playerList(data && data.players).length);
+}
 const HINT_DURATION = 180; // tempo para escrever a dica, em segundos
 const MAX_PLAYERS = 10;
 const LETTERS = 'ABCDEFGHIJ';
@@ -70,6 +81,7 @@ function buildCards(roundPlayers, hints) {
 // PONTUAÇÃO
 // Quem adivinha: +1 posição certa, +1 autor certo (por dica dos outros)
 // Quem deu a dica: +1 melhor dica (mais votada) · +1 clareza (maioria acertou a posição) · +1 disfarce (ninguém descobriu)
+// Com só 2 jogadores o autor é óbvio: não há ponto de autor nem de disfarce
 // playerNumbers[p - 1] é o número secreto do jogador p
 // ══════════════════════════════════
 function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
@@ -84,6 +96,7 @@ function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
   cards.forEach(c => { if (!pts[c.p]) pts[c.p] = zero(); });
   const stats = cards.map(() => ({ voters:0, posHits:0, authHits:0, votes:0 }));
 
+  const duo = Object.keys(pts).length <= 2;
   Object.keys(pts).map(Number).forEach(G => {
     const g = guesses?.[G];
     if (!g) return;
@@ -97,7 +110,7 @@ function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
       const s = stats[ci];
       s.voters++;
       if (pos === correctPos[ci]) { pts[G].pos++; s.posHits++; }
-      if (Number(authors['c' + ci]) === c.p) { pts[G].auth++; s.authHits++; }
+      if (!duo && Number(authors['c' + ci]) === c.p) { pts[G].auth++; s.authHits++; }
     });
   });
 
@@ -105,14 +118,14 @@ function scoreRound(cards, guesses, roundPlayers, playerNumbers) {
     const s = stats[ci];
     if (!c.h || !s.voters) return;
     if (s.posHits * 2 > s.voters) pts[c.p].clear = 1;
-    if (s.authHits === 0) pts[c.p].disg = 1;
+    if (!duo && s.authHits === 0) pts[c.p].disg = 1;
   });
   // Melhor dica: a(s) mais votada(s) — empate dá +1 para cada autor empatado
   const maxVotes = Math.max(0, ...stats.map(s => s.votes));
   const bestCards = maxVotes > 0 ? cards.map((_, i) => i).filter(i => stats[i].votes === maxVotes) : [];
   bestCards.forEach(ci => pts[cards[ci].p].best = 1);
   Object.values(pts).forEach(x => x.total = x.pos + x.auth + x.clear + x.disg + x.best);
-  return { pts, stats, correctOrder, correctPos, bestCards, maxVotes };
+  return { pts, stats, correctOrder, correctPos, bestCards, maxVotes, duo };
 }
 
 // Soma os pontos da rodada ao placar geral

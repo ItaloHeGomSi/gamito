@@ -35,6 +35,7 @@ function startRoomListener(code) {
     }
 
     const status = data.status || 'lobby';
+    state.target = matchTarget(data);
     if (status !== 'lobby') syncRound(data);
     renderMatchPanel(data);
     Table.render(data); // a mesa acompanha a partida inteira

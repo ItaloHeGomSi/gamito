@@ -29,7 +29,7 @@ function renderReveal(data) {
   const my = guesses[me];
   const myAuthors = my?.authors || {};
   const myOrder = my ? toArr(my.order).map(Number) : [];
-  const { stats, correctOrder, bestCards, maxVotes } = scoreRound(cards, guesses, state.roundPlayers, state.playerNumbers);
+  const { stats, correctOrder, bestCards, maxVotes, duo } = scoreRound(cards, guesses, state.roundPlayers, state.playerNumbers);
 
   document.getElementById('reveal-stepper').innerHTML = REVEAL_STEPS.map((t, i) =>
     `<span class="step ${i+1 === stage ? 'on' : i+1 < stage ? 'done' : ''}">${t}</span>`).join('');
@@ -72,13 +72,13 @@ function renderReveal(data) {
     document.getElementById('reveal-authors').innerHTML = cards.map((c, ci) => {
       const mine = c.p === me, s = stats[ci];
       let cls = mine ? 'mine' : '', meta = [];
-      if (!mine && c.h) {
+      if (!mine && c.h && !duo) {
         const guess = Number(myAuthors['c' + ci]) || null;
         if (!my) meta.push('<span class="chip">Você não palpitou</span>');
         else if (guess === c.p) { cls = 'correct'; meta.push('<span class="chip ok">✓ Você acertou</span>'); }
         else { cls = 'wrong'; meta.push(`<span class="chip bad">✗ Você chutou ${guess ? esc(playerLabel(guess)) : '—'}</span>`); }
       }
-      if (c.h && s.voters) {
+      if (c.h && s.voters && !duo) {
         meta.push(`<span class="chip">👀 ${s.authHits}/${s.voters} descobriram</span>`);
         if (s.authHits === 0) meta.push('<span class="chip gold">🕵️ Ninguém descobriu!</span>');
       }
@@ -120,7 +120,11 @@ function renderReveal(data) {
 
   if (stage === 4) {
     const rpts = data.roundPoints || {};
-    const CATS = [
+    const CATS = duo ? [
+      ['best', 'Dica mais votada'],
+      ['pos',  'Adivinhar o número'],
+      ['clear','Dica clara (acertaram a posição)'],
+    ] : [
       ['best', 'Dica mais votada'],
       ['auth', 'Adivinhar quem escreveu'],
       ['pos',  'Adivinhar o número'],
@@ -139,7 +143,7 @@ function renderReveal(data) {
         ${items}
       </div>`;
     }).join('');
-    document.getElementById('scoreboard-title').textContent = `Placar · meta ${TARGET_SCORE} pontos`;
+    document.getElementById('scoreboard-title').textContent = `Placar · meta ${state.target} pontos`;
     renderScoreboard(document.getElementById('scoreboard'), data, true);
     // Totais da rodada contam de 0 até o valor
     if (newStage) document.querySelectorAll('#round-breakdown .pt-total').forEach((el, i) => {
@@ -151,11 +155,11 @@ function renderReveal(data) {
   // ── Controles
   document.getElementById('reveal-host-controls').style.display = state.isHost ? 'block' : 'none';
   document.getElementById('reveal-guest-controls').style.display = state.isHost ? 'none' : 'block';
-  const reached = topScore(data.scores) >= TARGET_SCORE;
+  const reached = topScore(data.scores) >= state.target;
   const nextLabel = ['Revelar quem escreveu →', 'Revelar os números →', 'Ver a pontuação →',
                      reached ? 'Ver o campeão 🏆' : `Próxima rodada (${state.round+1}) →`][stage-1];
   const waitLabel = ['Aguardando o host revelar os autores...', 'Aguardando o host revelar os números...',
-                     'Aguardando o host mostrar a pontuação...', reached ? 'Alguém chegou a ' + TARGET_SCORE + ' pontos! Aguardando o resultado final...' : 'Aguardando a próxima rodada...'][stage-1];
+                     'Aguardando o host mostrar a pontuação...', reached ? 'Alguém chegou a ' + state.target + ' pontos! Aguardando o resultado final...' : 'Aguardando a próxima rodada...'][stage-1];
   if (state.isHost) document.getElementById('reveal-next-btn').textContent = nextLabel;
   else document.getElementById('reveal-wait-msg').textContent = waitLabel;
 }

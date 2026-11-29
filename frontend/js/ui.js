@@ -3,7 +3,7 @@
 // ══════════════════════════════════
 const state = {
   gameCode:'', numPlayers:0, myPlayerNum:1, nickname:'',
-  isHost:false, round:1, roundKey:'', roundPlayers:[],
+  isHost:false, round:1, roundKey:'', roundPlayers:[], target:10,
   groupIdx:0, groupThemes:[], themeNums:[], firstThemeNum:1, lastThemeNum:5,
   playerNumbers:[], myNumber:0, theme:null, selectedGroupLocal:null,
   playerNames:{},
@@ -46,7 +46,7 @@ function numberOf(playerNum) {
   return state.playerNumbers[playerNum - 1];
 }
 function updateRoundPills() {
-  document.querySelectorAll('[data-round-pill]').forEach(el => el.textContent = `Rodada ${state.round} · meta ${TARGET_SCORE} pts`);
+  document.querySelectorAll('[data-round-pill]').forEach(el => el.textContent = `Rodada ${state.round} · meta ${state.target} pts`);
 }
 // Guarda no estado o grupo de temas escolhido
 function setThemeGroup(gIdx) {
